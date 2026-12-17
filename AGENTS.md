@@ -155,6 +155,141 @@ Antes de escribir, responde estas preguntas. Si falla una, corrige el diseño; n
 
 **Antipatrones:** inventar coordenadas; duplicar bloques por invocación; convertir cada función en tarjeta; usar una sola bola para todo el programa; poner aristas decorativas sin dirección; etiquetar `paralelo` sin concurrencia; llamar `error` a una rama de negocio; esconder un fallo porque el padre lo capturó; adornar con métricas que no salieron de la traza; o presentar el mapa como análisis estático cuando solo refleja instrumentación.
 
+## 1.8 Diagramas de referencia: de la señal a la causa
+
+Estos esquemas son **ejemplos didácticos para razonar**, no manifiestos listos para copiar ni trazas reales. La notación `── tipo · etiqueta ──▶` indica la clase de relación y el dato o motivo que la justifica. Los corchetes son bloques con `id` y etiqueta visible; las fórmulas dentro o junto a ellos muestran qué variable nace o cambia en esa operación. Una variable intermedia puede viajar como `dato` y aparecer en el inspector; no necesariamente es un nodo. Convierte el esquema a `sistema.md` con la sintaxis de la sección 3 y elimina toda coordenada. Para que tenga electrones, la llamada debe existir de verdad entre funciones instrumentadas con esos IDs.
+
+### Ejemplo 1 · Sensor, lectura, magnitud, comparación y consecuencia
+
+```text
+[sensor.leer · Leer temperatura]              rol: SENSOR / ENTRADA
+    recibe: sensor disponible                 devuelve: crudo ADC
+    │
+    └── llamada · muestra cruda ──▶ [magnitud.convertir · Convertir a temperatura]
+                                      recibe: crudo ADC
+                                      operación: T ← crudo × escala + offset
+                                      devuelve: T en °C       ◀ nace la variable T
+                                      │
+                                      └── llamada · T en °C ──▶ [control.evaluar · Evaluar umbral]   rol: POLÍTICA
+                                   recibe: T, T_max
+                                   decisión: ¿T > T_max?
+                                   │
+                                   ├── rama · T > T_max ──▶ [enfriador.activar]
+                                   │                         causa: encender ventilador
+                                   │                         devuelve: salida = ON
+                                   │
+                                   └── rama · T ≤ T_max ──▶ [control.mantener]
+                                                             causa: no cambiar la salida
+                                                             devuelve: salida = estado actual
+```
+
+**Lectura:** el primer bloque no «es» el termómetro físico; representa la frontera observable donde el programa lo lee. La conversión es una operación con nombre propio porque transforma una señal sin unidades en una magnitud interpretable. `T`, `T_max`, `crudo ADC` y `salida` son datos; los nodos son las operaciones. La decisión tiene dos aristas `rama` declaradas, pero una ejecución concreta solo enciende la alternativa elegida. Si el código real llama a ambas funciones sin condición, no son ramas excluyentes: corrige el modelo o la instrumentación.
+
+### Ejemplo 2 · PID: tres operaciones cooperan para producir una orden
+
+```text
+[imu.adquirir · Adquirir postura]                         rol: SENSOR
+    devuelve: θ_k [rad]
+    │
+    └── flujo · θ_k ──▶ [error.calcular · Calcular error]
+                             θ_ref ──┐
+                             θ_k ────┴──▶ e_k ← θ_ref − θ_k       ◀ nace e_k
+                             │
+             ┌───────────────┼───────────────────┐
+             │ flujo · e_k   │ flujo · e_k       │ flujo · e_k
+             ▼               ▼                   ▼
+   [p.calcular]           [i.acumular]       [d.calcular]
+   P_k ← Kp · e_k         I_k ← saturar(     D_k ← Kd · (e_k − e_k−1) / Δt
+                              I_k−1 + Ki · e_k · Δt)
+             │               │                   │
+             └──── flujo · P_k, I_k, D_k ────────┘
+                             ▼
+                  [pid.sumar · Sumar contribuciones]          rol: NÚCLEO
+                      u_raw ← P_k + I_k + D_k                  ◀ nace u_raw [%]
+                      │
+                      └── flujo · u_raw ──▶ [salida.saturar · Limitar orden]
+                                                u_sat ← clip(u_raw, −100, +100)   ◀ nace u_sat
+                                                │
+                                                └── flujo · u_sat ──▶ [motor.aplicar · Aplicar tensión]
+                                                                          τ_k [N·m]      ◀ nace τ_k
+                                                                          │
+                                                                          └── flujo · τ_k ──▶ [planta.evolucionar · Mover balancín]
+                                                                                                  θ_k+1 [rad]  ◀ nueva medición
+                                                                                                  └── flujo · realimentación ──▶ [imu.adquirir]
+```
+
+**Lectura:** la señal se ensancha en tres ramas de cálculo que representan el error actual, su historia acumulada y su pendiente; luego se vuelven a juntar en una suma. Aquí las flechas de cálculo se etiquetan `flujo` porque el diagrama muestra **dependencia de datos**, no necesariamente quién llama a quién en el código. En una implementación concreta, el padre que invoque a los tres cálculos y a la suma debe ser el que registre el runtime; si se ejecutan secuencialmente, no declares `paralelo`. La realimentación es un flujo de señal: si el programa repite el ciclo llamando de nuevo a la etapa de adquisición, la repetición observada podrá modelarse como proceso repetido y `bucle` según la jerarquía real. El laboratorio cuenta esta historia con datos curados propios; no es una traza de este hipotético PID.
+
+### Ejemplo 3 · Guardas de arranque: primero una condición, después la consecuencia
+
+```text
+[arranque.verificar · Iniciar comprobación]
+    recibe: V_bat, θ_0
+    │
+    ├── rama · V_bat < V_min ──▶ [arranque.rechazar_bateria · Batería baja]
+    │                               causa: detener; el motor no se habilita
+    │
+    └── rama · V_bat ≥ V_min ──▶ [postura.verificar · Comprobar inclinación]
+                                      recibe: θ_0
+                                      │
+                                      ├── rama · |θ_0| > θ_max ──▶ [arranque.rechazar_postura]
+                                      │                               causa: fuera de rango seguro
+                                      │
+                                      └── rama · |θ_0| ≤ θ_max ──▶ [giroscopio.calibrar · Calibrar reposo]
+                                                                          β ← −media(ω_reposo)   ◀ nace β
+                                                                          │
+                                                                          └── llamada · β ──▶ [pid.habilitar · Habilitar PID]
+                                                                                                  on ← 1 ; I ← 0
+                                                                                                  causa: permiso para controlar
+```
+
+**Lectura:** las salidas de rechazo son estados terminales del intento de arranque, no errores de programación; por eso no se modelan como `error` si el programa no lanza una excepción. Cada verificación intermedia puede ser un bloque porque tiene contrato y decide si el siguiente puede existir. El camino feliz es `verificar → postura.verificar → giroscopio.calibrar → pid.habilitar`; las ramas rojas de un visor son alternativas no recorridas. Un `on ← 1` es una variable de estado dentro del bloque, no un nodo separado llamado «on».
+
+### Ejemplo 4 · Falla, reintento y respaldo: tres causas distintas
+
+```text
+[datos.cargar · Cargar información]                       rol: NÚCLEO
+    │
+    ├── llamada · solicitud ──▶ [red.obtener · Consultar servicio]    rol: RED / EXTERNO
+    │                                  │
+    │                                  ├── error · tiempo agotado ──┐
+    │                                  └── error · HTTP 5xx ────────┴──▶ [datos.cargar]
+    │                                                                     │
+    │                                     ┌───────────────────────────────┘
+    │                                     │
+    ├── bucle · otro intento ──▶ [red.obtener]           causa: quedan intentos
+    │
+    └── llamada · intentos agotados ──▶ [datos.usar_respaldo · Usar caché local]
+                                           causa: entregar una respuesta degradada
+                                           devuelve: datos_marcados_como(cache)
+```
+
+**Lectura:** el hijo `red.obtener` falla y devuelve el control por una arista `error`. El padre decide entonces reintentar mediante un `bucle` (si hay otra llamada secuencial al mismo hijo) o continuar por el respaldo mediante una `llamada`; el respaldo no borra el error anterior. Si la arista de error no se declara, se pierde el viaje de regreso aunque el runtime sí haya marcado el span como fallido. El mensaje concreto (`timeout`, `HTTP 5xx`) pertenece al error de la ejecución; la etiqueta de la arista resume el motivo estructural.
+
+### Ejemplo 5 · Abanico asíncrono y unión de resultados
+
+```text
+[panel.cargar · Cargar panel]                               rol: NÚCLEO
+    │
+    ├── paralelo · perfil ────▶ [perfil.obtener · Pedir perfil]       ── retorno ──┐
+    ├── paralelo · precios ───▶ [precios.obtener · Pedir precios]     ── retorno ──┤
+    └── paralelo · envíos ────▶ [envios.calcular · Estimar envíos]    ── retorno ──┘
+                                                                                     │
+    [panel.cargar] espera a que terminen los hijos y reúne sus resultados ◀──────────┘
+    │
+    └── llamada · resultados completos ──▶ [panel.componer · Componer respuesta]
+```
+
+**Lectura:** las tres salidas `paralelo` cuelgan del mismo padre lanzador; se declaran así porque las tareas se lanzan con concurrencia real (`asyncio.gather`, `rt.en_hilo`, etc.) y sus intervalos se solapan. Si el lanzador las ejecuta una tras otra, no hay paralelismo aunque el diagrama lo parezca. Los retornos vuelven al padre que espera; la composición final ocurre después y es otra llamada hija. Las duraciones de cada rama pueden diferir: el contador de electrones en vuelo debe leerse junto a la línea temporal, no como una promesa de que todas terminen juntas.
+
+### Cómo usar estos ejemplos al pedirle un grafo a un LLM
+
+1. Pide primero la historia y el vocabulario: «lee este sensor», «convierte a esta magnitud», «compara con este umbral», «si ocurre esto, causa aquello».
+2. Pide distinguir operaciones de variables. Las operaciones son candidatas a nodos; las variables son contratos o datos transportados.
+3. Pide clasificar cada unión como llamada, flujo de datos, rama, retorno, error, bucle, recursión o paralelo, con su motivo. No aceptes una lista de flechas sin semántica.
+4. Pide que omita coordenadas y que use IDs `dominio.accion`, una explicación sencilla y el contrato visible en cada bloque.
+5. Pide señalar qué afirmaciones son teóricas y cuáles provienen de una traza ejecutada. Solo estas últimas pueden presentarse como llamadas o tiempos observados.
+
 ## 2. Crear un proyecto y verlo funcionar
 
 Desde la raíz de este repositorio:
