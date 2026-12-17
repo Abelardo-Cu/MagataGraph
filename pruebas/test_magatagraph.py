@@ -264,7 +264,7 @@ class ConstruccionYAndamiaje(unittest.TestCase):
             self.assertNotIn("<link rel=\"stylesheet\"", html.lower())
             self.assertIn("Pedido bajo control", html)
             self.assertIn("MagataGraph", html)
-            self.assertIn('"version":"0.5.0"', html)
+            self.assertIn('"version":"0.6.0"', html)
 
     def test_crear_proyecto_copia_lo_necesario(self):
         with tempfile.TemporaryDirectory() as tmp:

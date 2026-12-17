@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>MagataGraph Lab · Señal y control</title>
+  <style>/*__CSS__*/</style>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 60 46" aria-hidden="true">
+          <path d="M12.5 31.5 L23 14 L46 18 M23 14 L38 35.5" fill="none" stroke="#f4efe3" stroke-width="2.15" stroke-linecap="round" opacity=".86"/>
+          <path d="M23 14 L38 35.5" fill="none" stroke="#f4efe3" stroke-width="2.15" stroke-linecap="round" opacity=".38"/>
+          <rect x="6" y="25" width="13" height="13" rx="3.8" fill="#a978ff"/>
+          <path d="M23 4.9 L25.5 9.9 L30.7 10.7 L27 14.4 L27.8 19.7 L23 17.3 L18.2 19.7 L19 14.4 L15.3 10.7 L20.5 9.9 Z" fill="#ff76c4" stroke="#ff76c4" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M46 9.6 L52.9 13.6 L52.9 22.4 L46 26.4 L39.1 22.4 L39.1 13.6 Z" fill="#55b8ff" stroke="#55b8ff" stroke-width="2.2" stroke-linejoin="round"/>
+          <rect x="32.75" y="30.25" width="10.5" height="10.5" rx="3" fill="#ff5f66" transform="rotate(45 38 35.5)"/>
+        </svg>
+        <div class="brand-copy"><span class="brand-name">MagataGraph</span><span class="lab-badge">LAB · 0.6</span></div>
+      </div>
+      <nav class="tabs" id="tabs" aria-label="Grafos del laboratorio"></nav>
+      <div class="top-end">
+        <span class="top-kicker">SEÑAL / CONTROL</span>
+        <span class="proto-pill"><i></i>prototipo abierto</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="rail" aria-label="Variables">
+        <div class="section-no">01 <span>/ MAPA DE SÍMBOLOS</span></div>
+        <h2 id="rail-title">Variables</h2>
+        <p class="rail-hint" id="rail-hint"></p>
+        <div id="variables" class="variables"></div>
+        <div class="rail-foot">
+          <span class="rail-foot-mark"></span>
+          <p><b>Todo es inspeccionable.</b> Pulsa una variable, un nodo o un electrón para ver su ficha técnica.</p>
+        </div>
+      </aside>
+
+      <section class="stage" aria-label="Grafo de señales">
+        <div class="stage-head">
+          <div class="stage-title">
+            <div class="section-no light">02 <span>/ EL SISTEMA EN MOVIMIENTO</span></div>
+            <h1 id="graph-title"></h1>
+            <p id="graph-summary"></p>
+          </div>
+          <div class="note-chip" id="graph-note"></div>
+        </div>
+        <div class="packet-rail" id="packet-rail" aria-label="Electrones"></div>
+        <div class="viewport" id="viewport">
+          <div class="world" id="world">
+            <svg class="wires" id="wires" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div class="nodes" id="nodes"></div>
+            <div class="labels" id="labels"></div>
+            <div class="tokens" id="tokens"></div>
+          </div>
+          <div class="zoom-tools" aria-label="Vista del grafo">
+            <button type="button" id="zoom-out" aria-label="Alejar">−</button>
+            <button type="button" id="zoom-fit" class="zoom-readout" title="Centrar grafo">100%</button>
+            <button type="button" id="zoom-in" aria-label="Acercar">+</button>
+          </div>
+          <div class="viewport-hint"><span class="drag-dot"></span>ARRASTRA PARA MOVER <b>·</b> RUEDA PARA ACERCAR</div>
+        </div>
+        <div class="transport" aria-label="Reproducción">
+          <button type="button" class="round-btn play" id="btn-play" aria-label="Pausar">
+            <svg class="ico-pause" viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="4" width="3.4" height="12" rx="1"/><rect x="11.6" y="4" width="3.4" height="12" rx="1"/></svg>
+            <svg class="ico-play" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.8 Q6 3 6.8 3.4 L16 9.4 Q17 10 16 10.6 L6.8 16.6 Q6 17 6 16.2 Z"/></svg>
+          </button>
+          <button type="button" class="round-btn ghost" id="btn-reset" aria-label="Reiniciar grabación" title="Reiniciar">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.2 10a5.8 5.8 0 1 0 1.8-4.2M4 3.8v3.4h3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="scrub">
+            <div class="scrub-top"><span class="scrub-state" id="play-state">EN CURSO</span><span class="scrub-time"><b id="clock">0.00</b><span id="duration"> / 5.90 s</span></span></div>
+            <input type="range" id="timeline" min="0" max="1000" step="1" value="0" aria-label="Avance de la grabación">
+          </div>
+          <div class="speeds" id="speeds" aria-label="Velocidad de reproducción">
+            <span>VELOCIDAD</span>
+            <div>
+              <button type="button" data-speed="0.5">0.5×</button>
+              <button type="button" data-speed="1" class="active">1×</button>
+              <button type="button" data-speed="2">2×</button>
+              <button type="button" data-speed="4">4×</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="inspector" aria-label="Inspector">
+        <div class="section-no">03 <span>/ FICHA TÉCNICA</span></div>
+        <div id="inspector-body" class="inspector-body"></div>
+      </aside>
+    </main>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+  <script id="lab-data" type="application/json">/*__DATA__*/</script>
+  <script>/*__JS__*/</script>
+</body>
+</html>

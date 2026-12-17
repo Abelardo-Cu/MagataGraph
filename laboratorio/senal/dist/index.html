@@ -1,0 +1,1196 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>MagataGraph Lab · Señal y control</title>
+  <style>:root {
+  --bg: #07121d;
+  --bg-deep: #050d16;
+  --panel: #091723;
+  --panel-2: #0c1d2c;
+  --ink: #eaf3f6;
+  --muted: #8da6b8;
+  --faint: #577185;
+  --line: #193247;
+  --line-soft: rgba(104, 147, 178, .16);
+  --sans: "Segoe UI Variable Text", "Segoe UI", Inter, Arial, sans-serif;
+  --display: "Bahnschrift SemiCondensed", "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --mono: "Cascadia Code", "Cascadia Mono", Consolas, "Courier New", monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+button { font: inherit; }
+button:focus-visible, input:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+#app { height: 100vh; min-height: 680px; display: flex; flex-direction: column; }
+
+/* ───────── cabecera ───────── */
+.topbar {
+  height: 68px;
+  flex: 0 0 68px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 0 24px;
+  background:
+    radial-gradient(420px 100px at 16% 120%, rgba(78, 216, 255, .10), transparent 70%),
+    #07131f;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  z-index: 20;
+}
+.topbar::after {
+  content: ""; position: absolute; left: 24px; bottom: -1px; width: 112px; height: 2px;
+  background: linear-gradient(90deg, #b595ff, #ff76c4 30%, #55b8ff 64%, #ff6670 88%, transparent);
+}
+.brand { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.brand-mark { width: 52px; height: 40px; overflow: visible; flex: 0 0 auto; }
+.brand-copy { display: flex; align-items: center; gap: 9px; }
+.brand-name { font: 700 23px/1 var(--display); letter-spacing: .01em; color: #f3f7f8; }
+.lab-badge {
+  font: 700 8.5px/1 var(--mono); letter-spacing: .12em; color: #06121d;
+  background: linear-gradient(105deg, #5fe2ff, #b9f36e);
+  border-radius: 5px; padding: 5px 6px 4px;
+}
+.tabs { display: flex; align-self: stretch; align-items: center; gap: 4px; flex: 1 1 auto; justify-content: center; min-width: 0; }
+.tab {
+  appearance: none; border: 1px solid transparent; background: transparent; color: #819caf; cursor: pointer;
+  height: 42px; padding: 0 13px; border-radius: 9px; display: inline-flex; align-items: center; gap: 8px;
+  font: 600 12.5px/1 var(--sans); letter-spacing: .01em; white-space: nowrap; transition: all .16s ease;
+}
+.tab .tab-no { font: 700 8.5px/1 var(--mono); color: #567389; letter-spacing: .06em; }
+.tab:hover { color: #dcecf2; background: rgba(255,255,255,.035); }
+.tab.active {
+  color: #f3f8fa; background: linear-gradient(180deg, rgba(78,216,255,.11), rgba(78,216,255,.035));
+  border-color: rgba(93, 214, 255, .32); box-shadow: inset 0 0 0 1px rgba(78,216,255,.045);
+}
+.tab.active .tab-no { color: #5fe2ff; }
+.top-end { flex: 0 0 auto; display: flex; align-items: center; gap: 13px; }
+.top-kicker { font: 600 8.5px/1 var(--mono); letter-spacing: .15em; color: #638197; }
+.proto-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border-radius: 999px;
+  border: 1px solid rgba(255, 198, 92, .28); background: rgba(255, 198, 92, .07);
+  color: #ffd68a; font: 600 9px/1 var(--mono); letter-spacing: .04em; white-space: nowrap;
+}
+.proto-pill i { width: 5px; height: 5px; border-radius: 50%; background: #ffc65c; box-shadow: 0 0 7px #ffc65c; }
+
+/* ───────── retícula de trabajo ───────── */
+.workspace { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 247px minmax(0, 1fr) 342px; }
+.section-no { font: 600 8.8px/1.2 var(--mono); letter-spacing: .13em; color: #5b7b92; display: flex; align-items: center; gap: 6px; }
+.section-no > span { color: #839eb1; }
+.section-no.light { color: #5b7b92; }
+.section-no.light > span { color: #98adbd; }
+
+/* ───────── riel de variables ───────── */
+.rail {
+  background:
+    radial-gradient(260px 220px at 0% 0%, rgba(182, 156, 255, .08), transparent 70%),
+    linear-gradient(180deg, #0a1926, #081520);
+  border-right: 1px solid var(--line);
+  padding: 23px 15px 16px 18px;
+  overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column;
+  scrollbar-width: thin; scrollbar-color: #223d52 transparent;
+}
+.rail h2 {
+  font: 700 30px/1.08 var(--display); margin: 11px 0 0; letter-spacing: -.015em; color: #f2f7f9;
+}
+.rail-hint { margin: 8px 0 15px; font-size: 11px; line-height: 1.48; color: #7d98ab; max-width: 202px; }
+.variables { display: flex; flex-direction: column; gap: 5px; }
+.var-group-label {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font: 700 8px/1 var(--mono); letter-spacing: .13em; text-transform: uppercase; color: #5d7e95;
+  margin: 4px 2px 4px; padding-bottom: 7px; border-bottom: 1px solid rgba(111, 151, 181, .17);
+}
+.var-group-label b { color: #405f76; font-weight: 600; }
+.var-row {
+  position: relative; width: 100%; border: 1px solid transparent; border-left: 2px solid color-mix(in srgb, var(--c) 52%, transparent);
+  background: rgba(15, 36, 53, .53); color: inherit; text-align: left; cursor: pointer;
+  border-radius: 5px 8px 8px 5px; padding: 7px 8px 6px 9px; min-height: 47px;
+  transition: background .18s, box-shadow .18s, border-color .18s;
+}
+.var-row:hover { background: rgba(21, 48, 69, .72); border-top-color: rgba(126,169,199,.25); border-right-color: rgba(126,169,199,.25); border-bottom-color: rgba(126,169,199,.25); }
+.var-row.selected { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 65%, transparent); background: color-mix(in srgb, var(--c) 9%, #0d2131); }
+.var-row.fresh {
+  border-color: color-mix(in srgb, var(--c) 58%, transparent); border-left-color: var(--c);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--c) 19%, #0d2131), rgba(14, 35, 51, .7));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--c) 12%, transparent);
+}
+.var-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.var-symbol { font: 700 12.5px/1.2 var(--mono); color: var(--c); letter-spacing: -.02em; white-space: nowrap; }
+.var-value { font: 500 10.5px/1.3 var(--mono); color: #eef6f8; white-space: nowrap; text-align: right; overflow: hidden; text-overflow: ellipsis; }
+.var-bottom { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 3px; }
+.var-name { font-size: 10px; line-height: 1.2; color: #8ea6b7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.var-event { font: 700 7px/1 var(--mono); letter-spacing: .07em; color: #8aa3b6; flex: 0 0 auto; white-space: nowrap; }
+.var-row.pending .var-value { color: #3f5d74; }
+.var-row.pending .var-symbol { opacity: .58; }
+.var-row.pending .var-event { color: #3f5d74; }
+.var-row.fresh .var-event { color: #06131e; background: var(--c); border-radius: 3px; padding: 3px 4px 2px; }
+.var-row.fresh .var-value { color: #ffffff; }
+.var-row.is-const { min-height: 25px; padding: 4px 8px; background: rgba(38, 32, 25, .32); border-left-color: rgba(255,198,92,.42); display: flex; align-items: center; justify-content: space-between; gap: 8px; border-radius: 4px; }
+.var-row.is-const .var-symbol { font-size: 10px; color: #ffd27a; }
+.var-row.is-const .var-value { font-size: 9.5px; color: #d8bd8c; }
+.var-row.is-const .var-event { display: none; }
+.rail-foot { margin-top: auto; padding-top: 18px; display: flex; gap: 9px; align-items: flex-start; color: #638196; }
+.rail-foot-mark { flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%; margin-top: 4px; background: #61e1ff; box-shadow: 0 0 9px rgba(97,225,255,.7); }
+.rail-foot p { margin: 0; font-size: 9.5px; line-height: 1.5; }
+.rail-foot b { color: #abc0cf; font-weight: 600; }
+
+/* ───────── escenario central ───────── */
+.stage { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #07131f; }
+.stage-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 20px 24px 7px; }
+.stage-title { min-width: 0; }
+.stage-title h1 { margin: 8px 0 0; font: 700 34px/1 var(--display); letter-spacing: -.015em; color: #f4f8fa; white-space: nowrap; }
+.stage-title p { margin: 8px 0 0; font-size: 11.5px; line-height: 1.45; color: #8ba6b9; max-width: 590px; }
+.note-chip {
+  flex: 0 0 auto; max-width: 180px; margin-top: 6px; text-align: right; font: 500 8.5px/1.55 var(--mono);
+  letter-spacing: .02em; color: #7f9cb2; padding: 6px 9px; border: 1px solid rgba(102, 146, 177, .22);
+  border-radius: 6px; background: rgba(9, 23, 36, .62);
+}
+.packet-rail { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; padding: 5px 20px 4px 24px; min-height: 37px; overflow: hidden; }
+.packet-label { flex: 0 0 auto; font: 700 8px/1 var(--mono); letter-spacing: .12em; color: #65859c; margin-right: 3px; }
+.electron-chip {
+  flex: 0 0 auto; appearance: none; display: inline-flex; align-items: center; gap: 4px; height: 25px;
+  border: 1px solid #1c374b; border-radius: 7px; background: rgba(10, 25, 39, .84); color: #708da2;
+  padding: 0 6px 0 4px; cursor: pointer; font: 600 9px/1 var(--mono); letter-spacing: .01em;
+  transition: color .15s, border-color .15s, background .15s, box-shadow .15s, transform .15s;
+}
+.electron-chip svg { width: 15px; height: 15px; overflow: visible; display: block; }
+.electron-chip .forma-electron { fill: currentColor; stroke: none; }
+.electron-chip:hover { color: #d6e8f1; border-color: #385b74; }
+.electron-chip.in-flight { color: var(--c); border-color: color-mix(in srgb, var(--c) 52%, #1c374b); background: color-mix(in srgb, var(--c) 10%, #0a1927); }
+.electron-chip.done { color: #9bb2c3; }
+.electron-chip.selected { color: #ffffff; border-color: var(--c); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent), 0 0 13px color-mix(in srgb, var(--c) 22%, transparent); background: color-mix(in srgb, var(--c) 14%, #0a1927); }
+.electron-chip:active { transform: translateY(1px); }
+
+.viewport {
+  position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; isolation: isolate;
+  background:
+    radial-gradient(circle at 48% 45%, rgba(28, 67, 92, .52) 0%, rgba(11, 29, 44, .35) 47%, transparent 75%),
+    linear-gradient(180deg, #0a1b2a 0%, #081621 100%);
+  border-top: 1px solid rgba(112, 152, 182, .13);
+  border-bottom: 1px solid rgba(112, 152, 182, .08);
+  cursor: grab;
+}
+.viewport.dragging { cursor: grabbing; }
+.viewport::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .58;
+  background-image: radial-gradient(rgba(124, 172, 202, .28) .8px, transparent .95px);
+  background-size: 22px 22px; mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+}
+.viewport::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background: radial-gradient(ellipse at center, transparent 52%, rgba(4, 12, 20, .75) 100%);
+}
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; z-index: 1; }
+.wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.nodes, .labels, .tokens { position: absolute; inset: 0; pointer-events: none; }
+.nodes { z-index: 2; }
+.labels { z-index: 3; }
+.tokens { z-index: 4; }
+.wire { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.wire-base { opacity: .32; stroke-width: 1.65; transition: opacity .15s; }
+.wire-flow { opacity: 0; stroke-width: 2.05; transition: opacity .15s; }
+.wire-flow.in-flight { opacity: .93; filter: drop-shadow(0 0 3px currentColor); }
+.wire-flow.done { opacity: .24; }
+.wire-base.alternate { stroke-dasharray: 5 6; opacity: .46; }
+.wire-flow.alternate { display: none; }
+.wire-label {
+  position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; white-space: nowrap;
+  font: 600 10.2px/1.15 var(--mono); padding: 2px 6px 2px; border-radius: 999px;
+  background: #0a1a29; border: 1px solid color-mix(in srgb, var(--c) 38%, #1b3347); color: color-mix(in srgb, var(--c) 78%, #ffffff);
+  box-shadow: 0 2px 6px rgba(2, 10, 18, .45); transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.wire-label.in-flight { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, #0a1a29); box-shadow: 0 0 11px color-mix(in srgb, var(--c) 28%, transparent); }
+.wire-label.alternate { color: #ff98a6; border-color: rgba(255,113,133,.4); border-style: dashed; opacity: .88; }
+
+.node {
+  --c: #69d9ff;
+  position: absolute; pointer-events: auto; display: block; text-align: left; color: var(--ink); cursor: pointer;
+  appearance: none; border: 1px solid color-mix(in srgb, var(--c) 24%, #224056);
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--c) 5%, #102737) 0%, #0b1c2b 52%, #081622 100%);
+  border-radius: 12px; padding: 11px 12px 9px; overflow: hidden;
+  box-shadow: 0 10px 24px rgba(1, 8, 15, .36), inset 0 1px 0 rgba(236, 248, 255, .045);
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+.node::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c); opacity: .87;
+}
+.node:hover { border-color: color-mix(in srgb, var(--c) 70%, #284357); transform: translateY(-1px); }
+.node.selected {
+  border-color: var(--c);
+  box-shadow: 0 0 0 1px var(--c), 0 0 23px color-mix(in srgb, var(--c) 23%, transparent), 0 12px 25px rgba(1, 8, 15, .5);
+}
+.node.is-working { box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 56%, transparent), 0 0 22px color-mix(in srgb, var(--c) 22%, transparent), 0 10px 24px rgba(1,8,15,.4); }
+.node.is-working::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(120deg, transparent 20%, color-mix(in srgb, var(--c) 13%, transparent) 46%, transparent 70%);
+  animation: sweep 1.35s ease-in-out infinite;
+}
+@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.node.dormant { opacity: .68; }
+.node-top { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-bottom: 4px; position: relative; z-index: 1; }
+.node-kind { font: 700 9px/1.2 var(--sans); letter-spacing: .09em; color: var(--c); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node-glyph { font: 700 15px/1 var(--mono); color: var(--c); opacity: .92; }
+.node-title { position: relative; z-index: 1; font: 700 22px/1.08 var(--display); letter-spacing: -.005em; color: #f2f8fa; overflow-wrap: normal; }
+.node-title.long { font-size: 18px; line-height: 1.12; }
+.node-title.xlong { font-size: 16px; line-height: 1.14; }
+.node-formula { position: relative; z-index: 1; margin-top: 4px; font: 500 11.6px/1.42 var(--mono); color: #c8dbe7; white-space: pre-line; overflow-wrap: anywhere; }
+.node-open-hint { position: relative; z-index: 1; margin-top: 4px; font: 600 9.3px/1 var(--sans); color: var(--c); letter-spacing: .02em; opacity: .92; }
+.node.kind-variable .node-title, .node.kind-assign .node-title { color: color-mix(in srgb, var(--c) 38%, #ffffff); }
+.node.kind-controller { background: linear-gradient(145deg, #172b28, #0d1f23 64%, #091721); }
+.node.kind-controller .node-title { font-size: 27px; }
+.node.kind-constant {
+  padding: 6px 8px; border-radius: 9px; background: linear-gradient(150deg, #2d281e, #1b1b1a 70%, #11191d);
+  border-color: rgba(255, 198, 92, .34); box-shadow: 0 6px 15px rgba(1, 8, 15, .28);
+}
+.node.kind-constant::before { width: 2px; opacity: .85; }
+.node.kind-constant .node-top { margin-bottom: 2px; justify-content: flex-start; gap: 4px; }
+.node.kind-constant .node-kind { font-size: 8px; letter-spacing: .09em; color: #e0b877; }
+.node.kind-constant .node-title { font: 700 19px/1.05 var(--mono); color: #ffe0a3; letter-spacing: -.06em; }
+.node.kind-constant .node-formula { margin-top: 2px; color: #f0d6a1; font-size: 10px; line-height: 1.25; white-space: nowrap; font-weight: 500; }
+.node.kind-controller.third .node-title { font-size: 19px; }
+.node.kind-sensor .node-title { font-size: 23px; }
+.node.kind-actuator .node-title { font-size: 21px; }
+.node.kind-plant .node-title { font-size: 21px; }
+
+/* Rombo: una decisión, no una caja */
+.node.kind-decision {
+  --c: #ffc65c;
+  border: 0; border-radius: 0; overflow: visible; padding: 25px 25px 22px; text-align: center;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  background: linear-gradient(148deg, #42331e 0%, #2b251d 52%, #1b2327 100%);
+  filter: drop-shadow(0 8px 10px rgba(1, 8, 15, .48));
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+}
+.node.kind-decision::before { display: none; }
+.node.kind-decision:hover { transform: translateY(-1px); filter: drop-shadow(0 0 7px rgba(255, 198, 92, .36)); }
+.node.kind-decision.selected { filter: drop-shadow(0 0 5px #ffc65c) drop-shadow(0 0 14px rgba(255, 198, 92, .32)); box-shadow: none; }
+.node.kind-decision.is-working { box-shadow: none; filter: drop-shadow(0 0 7px rgba(255, 198, 92, .65)); }
+.node.kind-decision .node-top { display: none; }
+.node.kind-decision .node-title { font: 650 14px/1.16 var(--sans); text-align: center; color: #fff3d7; white-space: normal; max-width: 112px; letter-spacing: 0; }
+.node.kind-decision .node-formula { text-align: center; font-size: 9.4px; color: #f4ca7e; margin-top: 4px; white-space: normal; line-height: 1.25; }
+.node.kind-decision .node-open-hint { display: none; }
+
+/* Terminal: píldora */
+.node.kind-terminal {
+  border-radius: 999px; padding: 8px 12px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: linear-gradient(130deg, color-mix(in srgb, var(--c) 15%, #102636), #0b1d2c);
+  border-color: color-mix(in srgb, var(--c) 38%, #244256);
+}
+.node.kind-terminal::before { display: none; }
+.node.kind-terminal .node-top { margin-bottom: 2px; justify-content: center; width: 100%; }
+.node.kind-terminal .node-kind { font-size: 7.2px; letter-spacing: .12em; }
+.node.kind-terminal .node-title { font: 650 18px/1.08 var(--display); text-align: center; }
+.node.kind-terminal .node-formula { display: none; }
+.node.kind-terminal[data-color="#ff7185"] { background: linear-gradient(135deg, rgba(99, 41, 51, .74), rgba(36, 29, 37, .92)); border-color: rgba(255, 113, 133, .42); }
+
+/* Electrones */
+.electron-token {
+  position: absolute; width: 30px; height: 30px; padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer;
+  transform: translate(-50%, -50%); opacity: 0; pointer-events: none; display: grid; place-items: center;
+  transition: opacity .13s ease;
+}
+.electron-token.in-flight { opacity: 1; pointer-events: auto; }
+.electron-token svg { width: 29px; height: 29px; overflow: visible; display: block; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c) 50%, transparent)); }
+.electron-token .token-orbit { opacity: 0; transition: opacity .15s; transform-origin: center; }
+.electron-token.selected .token-orbit { opacity: 1; animation: orbit 7s linear infinite; }
+.electron-token:hover svg { filter: drop-shadow(0 0 6px var(--c)); }
+@keyframes orbit { to { stroke-dashoffset: -36; } }
+.electron-token .forma-electron { fill: var(--c); stroke: #06121d; stroke-width: 1.05; }
+
+/* controles de vista */
+.zoom-tools {
+  position: absolute; top: 13px; right: 15px; z-index: 8; display: flex; align-items: center; gap: 1px;
+  background: rgba(7, 19, 31, .84); border: 1px solid rgba(108, 153, 185, .25); border-radius: 9px;
+  padding: 3px; box-shadow: 0 5px 14px rgba(0, 0, 0, .24); backdrop-filter: blur(8px);
+}
+.zoom-tools button { appearance: none; border: 0; background: transparent; color: #aec4d4; cursor: pointer; height: 26px; min-width: 27px; padding: 0 6px; border-radius: 6px; font: 600 16px/1 var(--mono); }
+.zoom-tools button:hover { color: #ffffff; background: rgba(255,255,255,.07); }
+.zoom-tools .zoom-readout { font: 600 8.5px/1 var(--mono); color: #89a8be; min-width: 44px; letter-spacing: .01em; }
+.viewport-hint {
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 7; pointer-events: none;
+  display: flex; align-items: center; gap: 6px; font: 600 7.7px/1 var(--mono); letter-spacing: .1em; color: #56758b; white-space: nowrap;
+}
+.viewport-hint b { color: #37556b; }
+.drag-dot { width: 5px; height: 5px; border-radius: 50%; background: #5d8098; }
+
+/* transporte */
+.transport {
+  margin: 12px 23px 16px; flex: 0 0 auto; min-height: 61px; display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px 9px 11px; border-radius: 14px; border: 1px solid rgba(108, 151, 182, .23);
+  background: linear-gradient(180deg, #0e2232 0%, #0a1a28 100%);
+  box-shadow: 0 12px 24px rgba(1, 7, 13, .32), inset 0 1px 0 rgba(255,255,255,.035);
+}
+.round-btn { appearance: none; border: 0; border-radius: 50%; flex: 0 0 auto; cursor: pointer; display: grid; place-items: center; padding: 0; transition: transform .15s, filter .15s, background .15s; }
+.round-btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
+.round-btn.play { width: 38px; height: 38px; color: #05131d; background: linear-gradient(145deg, #ffd578, #ffab48); box-shadow: 0 3px 12px rgba(255, 181, 82, .23); }
+.round-btn.play svg { width: 19px; height: 19px; fill: currentColor; }
+.round-btn.ghost { width: 28px; height: 28px; color: #89a6ba; background: rgba(255,255,255,.035); border: 1px solid rgba(116,155,183,.17); }
+.round-btn.ghost svg { width: 17px; height: 17px; }
+.round-btn .ico-play { display: none; }
+.round-btn.is-paused .ico-play { display: block; }
+.round-btn.is-paused .ico-pause { display: none; }
+.scrub { flex: 1 1 auto; min-width: 80px; margin-left: 3px; }
+.scrub-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 7px; }
+.scrub-state { font: 700 7.8px/1 var(--mono); letter-spacing: .1em; color: #61def4; }
+.scrub-time { font: 500 10px/1 var(--mono); color: #e1edf2; white-space: nowrap; }
+.scrub-time b { font-weight: 600; color: #ffffff; }
+.scrub-time span { color: #69849a; }
+input[type=range] { appearance: none; -webkit-appearance: none; width: 100%; height: 14px; background: transparent; cursor: pointer; display: block; margin: 0; }
+input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 99px; background: linear-gradient(90deg, var(--c, #ffc65c) 0 var(--p, 0%), #223c50 var(--p, 0%) 100%); }
+input[type=range]::-moz-range-track { height: 3px; border-radius: 99px; background: #223c50; }
+input[type=range]::-moz-range-progress { height: 3px; border-radius: 99px; background: var(--c, #ffc65c); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%; margin-top: -5px; background: #fff7e6; border: 2px solid var(--c, #ffc65c); box-shadow: 0 0 0 3px rgba(255, 198, 92, .13); }
+input[type=range]::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: #fff7e6; border: 2px solid var(--c, #ffc65c); }
+.speeds { flex: 0 0 auto; display: flex; flex-direction: column; gap: 5px; padding-left: 3px; }
+.speeds > span { font: 700 7px/1 var(--mono); letter-spacing: .1em; color: #5c7b92; }
+.speeds > div { display: flex; gap: 3px; }
+.speeds button { appearance: none; border: 1px solid transparent; background: transparent; color: #819eb2; font: 600 8.5px/1 var(--mono); border-radius: 5px; padding: 4px 5px; cursor: pointer; }
+.speeds button:hover { color: #f2f8fa; background: rgba(255,255,255,.05); }
+.speeds button.active { background: linear-gradient(145deg, #ffd477, #ffc15a); color: #18140b; font-weight: 700; }
+
+/* ───────── inspector ───────── */
+.inspector {
+  background:
+    radial-gradient(300px 260px at 100% 0%, rgba(78, 216, 255, .065), transparent 72%),
+    linear-gradient(180deg, #091824, #071420);
+  border-left: 1px solid var(--line); padding: 23px 20px 28px 22px; overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: thin; scrollbar-color: #254258 transparent;
+}
+.inspector-body { margin-top: 16px; }
+.ins-kicker { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+.kind-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 7px 4px; border-radius: 5px; background: color-mix(in srgb, var(--c) 15%, #0d2232); border: 1px solid color-mix(in srgb, var(--c) 36%, transparent); color: color-mix(in srgb, var(--c) 72%, #fff); font: 700 7.6px/1 var(--mono); letter-spacing: .095em; }
+.kind-pill::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); }
+.state-pill { display: inline-flex; align-items: center; padding: 5px 7px 4px; border-radius: 999px; font: 700 7.4px/1 var(--mono); letter-spacing: .08em; color: #9fb7c8; background: rgba(125, 154, 176, .10); }
+.state-pill.live { color: #08141e; background: var(--c); }
+.state-pill.pending { color: #8098aa; background: rgba(131,156,176,.09); }
+.state-pill.done { color: #9fe8c9; background: rgba(76, 191, 148, .13); }
+.state-pill.error { color: #ffd0d4; background: rgba(255, 113, 133, .16); }
+.ins-title { font: 700 39px/1 var(--display); letter-spacing: -.018em; color: #f5f9fb; margin: 0; }
+.ins-title.mono { font-family: var(--mono); font-weight: 600; letter-spacing: -.045em; font-size: 36px; }
+.ins-subtitle { margin: 6px 0 0; font: 500 10px/1.5 var(--mono); color: #7f9eb4; }
+.ins-lead { margin: 13px 0 0; font-size: 13px; line-height: 1.58; color: #d3e2ea; }
+.ins-section { margin-top: 17px; }
+.ins-section-title { display: flex; align-items: center; gap: 7px; font: 700 8px/1 var(--mono); letter-spacing: .13em; color: #64869e; text-transform: uppercase; margin-bottom: 8px; }
+.ins-section-title::before { content: ""; width: 12px; height: 1px; background: var(--c, #60829a); }
+.ins-copy { margin: 0; font-size: 11.8px; line-height: 1.6; color: #afc5d4; }
+.equation {
+  font: 500 11px/1.72 var(--mono); color: #f1f8fb; white-space: pre-line; overflow-wrap: anywhere;
+  padding: 11px 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--c) 28%, #1b384c);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--c) 7%, #0d2233), rgba(8, 24, 38, .86));
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--c) 72%, transparent);
+}
+.io-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 16px; }
+.io-box { border: 1px solid rgba(106,148,177,.18); background: rgba(14,34,51,.48); border-radius: 8px; padding: 8px 9px; min-width: 0; }
+.io-title { font: 700 7px/1 var(--mono); letter-spacing: .12em; color: #62849d; margin-bottom: 6px; }
+.io-box ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.io-box li { font: 500 9.6px/1.35 var(--mono); color: #c6dae6; overflow-wrap: anywhere; }
+.assign-box { margin-top: 12px; padding: 9px 10px; border: 1px solid rgba(201,245,107,.2); background: rgba(201,245,107,.045); border-radius: 8px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.assign-box > span { font: 700 7px/1 var(--mono); letter-spacing: .11em; color: #9fbd5e; margin-right: 2px; }
+.mini-link, .var-link {
+  appearance: none; border: 1px solid rgba(124,167,195,.25); background: #102b3d; color: #d7ebf4; cursor: pointer;
+  font: 600 9.5px/1 var(--mono); border-radius: 5px; padding: 5px 7px 4px; transition: border-color .15s, background .15s;
+}
+.mini-link:hover, .var-link:hover { border-color: #6ad9fb; background: #153b52; }
+.var-link { color: var(--c); border-color: color-mix(in srgb, var(--c) 32%, transparent); background: color-mix(in srgb, var(--c) 8%, #0c2232); }
+.layers { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
+.layer { border: 1px solid rgba(107,148,177,.18); background: rgba(9, 25, 39, .55); border-radius: 8px; overflow: hidden; }
+.layer summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 11px; font: 600 10px/1.25 var(--sans); color: #cddfe9; }
+.layer summary::-webkit-details-marker { display: none; }
+.layer summary::after { content: "+"; font: 500 14px/1 var(--mono); color: #6588a0; }
+.layer[open] summary::after { content: "−"; color: #6fe0ff; }
+.layer[open] summary { color: #f2f8fb; background: rgba(76, 168, 211, .06); }
+.layer-body { padding: 0 11px 11px; font-size: 11px; line-height: 1.62; color: #a9c0d0; white-space: pre-line; }
+.open-node {
+  appearance: none; width: 100%; margin-top: 16px; padding: 11px 12px; border-radius: 9px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, #62ddff 40%, #1d3c53);
+  background: linear-gradient(100deg, rgba(78,216,255,.16), rgba(127,113,255,.10));
+  color: #e9f8ff; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  font: 650 11px/1.2 var(--sans); letter-spacing: .02em; transition: filter .15s, transform .15s;
+}
+.open-node:hover { filter: brightness(1.16); transform: translateY(-1px); }
+.open-node b { font: 500 15px/1 var(--mono); color: #70e1ff; }
+.trace-foot { margin-top: 16px; padding-top: 11px; border-top: 1px solid rgba(106,148,177,.16); font: 500 9px/1.55 var(--mono); color: #66869e; }
+.verdict { margin-top: 12px; padding: 9px 10px; border-radius: 8px; border: 1px dashed rgba(255,113,133,.32); color: #ffb5c0; background: rgba(255,113,133,.055); font-size: 10.5px; line-height: 1.55; }
+
+/* inspector de electrón */
+.electron-hero { display: flex; align-items: center; gap: 14px; margin-bottom: 11px; }
+.electron-shape-big { width: 60px; height: 60px; flex: 0 0 auto; border-radius: 16px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 13%, #0d2233); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); box-shadow: inset 0 0 20px color-mix(in srgb, var(--c) 9%, transparent); }
+.electron-shape-big svg { width: 42px; height: 42px; overflow: visible; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 42%, transparent)); }
+.electron-shape-big .forma-electron { fill: var(--c); stroke: #06121d; stroke-width: 1.1; }
+.hero-hint { font: 700 7.2px/1 var(--mono); letter-spacing: .14em; color: #63879f; margin-bottom: 5px; }
+.route-line { margin-top: 7px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font: 600 10px/1.4 var(--mono); color: #b5ccda; }
+.route-line i { color: #63849d; font-style: normal; }
+.route-line b { color: var(--c); font-weight: 500; }
+.ride-progress { margin-top: 4px; }
+.ride-labels { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; font: 500 9px/1.3 var(--mono); color: #7896ac; }
+.ride-labels b { color: var(--c); font-weight: 600; }
+.ride-track { height: 4px; border-radius: 99px; background: #173346; overflow: hidden; }
+.ride-track > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 52%, #2c6b84), var(--c)); border-radius: inherit; box-shadow: 0 0 8px var(--c); transition: width .06s linear; }
+.ride-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; font: 500 8.5px/1.3 var(--mono); color: #6e8ea6; }
+.ride-meta span { padding: 4px 6px; border-radius: 4px; background: rgba(127,165,190,.07); }
+.ride-meta b { color: #c7dce8; font-weight: 500; }
+.payload-card {
+  margin-top: 16px; padding: 13px 13px 12px; border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--c) 40%, #1b3a50);
+  background:
+    radial-gradient(180px 100px at 100% 0%, color-mix(in srgb, var(--c) 12%, transparent), transparent 78%),
+    linear-gradient(145deg, #0e2639, #0a1c2c);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.045);
+}
+.payload-kicker { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 700 7.2px/1.25 var(--mono); letter-spacing: .11em; color: color-mix(in srgb, var(--c) 66%, #fff); }
+.payload-kicker span:last-child { color: #6c8ca4; letter-spacing: .02em; font-weight: 500; text-align: right; }
+.payload-value { margin-top: 9px; font: 600 24px/1.12 var(--mono); letter-spacing: -.045em; color: #f7fcff; overflow-wrap: anywhere; }
+.payload-value.long { font-size: 16px; line-height: 1.42; letter-spacing: -.025em; }
+.payload-symbol { margin-top: 4px; color: var(--c); font: 600 12px/1.2 var(--mono); }
+.payload-meaning { margin-top: 10px; font-size: 11.3px; line-height: 1.56; color: #c4d8e4; }
+.payload-equation { margin-top: 10px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--c) 17%, #223e52); font: 500 10px/1.55 var(--mono); color: #d6e7ee; white-space: pre-line; overflow-wrap: anywhere; }
+.meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 12px; }
+.meta-cell { min-width: 0; border: 1px solid rgba(105,148,178,.17); border-radius: 8px; padding: 8px 9px; background: rgba(13, 33, 50, .47); }
+.meta-cell span { display: block; font: 700 7px/1 var(--mono); letter-spacing: .1em; color: #62859d; margin-bottom: 5px; }
+.meta-cell b { display: block; font: 500 9.5px/1.45 var(--mono); color: #d0e2eb; overflow-wrap: anywhere; }
+.packet-json { margin: 0; padding: 11px 12px; border-radius: 8px; background: #06131f; border: 1px solid rgba(102,146,176,.18); color: #a9d8e9; font: 500 9.4px/1.65 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.var-hero { display: flex; align-items: center; gap: 13px; margin-top: 1px; }
+.var-big-symbol { flex: 0 0 auto; min-width: 58px; height: 58px; padding: 0 10px; display: grid; place-items: center; border-radius: 15px; border: 1px solid color-mix(in srgb, var(--c) 38%, transparent); background: color-mix(in srgb, var(--c) 11%, #0d2233); color: var(--c); font: 600 21px/1 var(--mono); letter-spacing: -.04em; }
+.var-big-value { font: 600 20px/1.15 var(--mono); letter-spacing: -.04em; color: #f5fafc; overflow-wrap: anywhere; }
+.var-big-name { margin-top: 4px; font-size: 11px; color: #8fa9bb; }
+.click-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+.empty-inline { font-size: 10.5px; color: #728fa4; }
+.status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: var(--c); box-shadow: 0 0 8px var(--c); vertical-align: 1px; }
+
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 18px); padding: 9px 14px; border-radius: 8px; background: #e9f6fb; color: #0a1b28; font: 600 11px/1.3 var(--sans); opacity: 0; pointer-events: none; transition: all .22s; z-index: 99; box-shadow: 0 10px 25px rgba(0,0,0,.35); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 1240px) {
+  .workspace { grid-template-columns: 226px minmax(0, 1fr) 314px; }
+  .top-kicker { display: none; }
+  .tabs { gap: 0; }
+  .tab { padding: 0 8px; font-size: 11.5px; }
+  .brand-name { font-size: 20px; }
+  .rail { padding-left: 14px; padding-right: 12px; }
+  .inspector { padding-left: 18px; padding-right: 16px; }
+  .stage-head { padding-left: 18px; padding-right: 18px; }
+  .packet-rail { padding-left: 18px; padding-right: 14px; }
+}
+@media (max-width: 1020px) {
+  body { overflow: auto; }
+  #app { height: auto; min-height: 100vh; }
+  .topbar { height: auto; min-height: 68px; flex-wrap: wrap; padding: 10px 16px; gap: 8px 16px; }
+  .tabs { order: 3; flex-basis: 100%; justify-content: flex-start; overflow-x: auto; }
+  .workspace { grid-template-columns: 220px minmax(500px, 1fr) 300px; min-width: 1040px; height: calc(100vh - 112px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .node.is-working::after { animation: none; }
+  .electron-token.selected .token-orbit { animation: none; }
+  * { scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 60 46" aria-hidden="true">
+          <path d="M12.5 31.5 L23 14 L46 18 M23 14 L38 35.5" fill="none" stroke="#f4efe3" stroke-width="2.15" stroke-linecap="round" opacity=".86"/>
+          <path d="M23 14 L38 35.5" fill="none" stroke="#f4efe3" stroke-width="2.15" stroke-linecap="round" opacity=".38"/>
+          <rect x="6" y="25" width="13" height="13" rx="3.8" fill="#a978ff"/>
+          <path d="M23 4.9 L25.5 9.9 L30.7 10.7 L27 14.4 L27.8 19.7 L23 17.3 L18.2 19.7 L19 14.4 L15.3 10.7 L20.5 9.9 Z" fill="#ff76c4" stroke="#ff76c4" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M46 9.6 L52.9 13.6 L52.9 22.4 L46 26.4 L39.1 22.4 L39.1 13.6 Z" fill="#55b8ff" stroke="#55b8ff" stroke-width="2.2" stroke-linejoin="round"/>
+          <rect x="32.75" y="30.25" width="10.5" height="10.5" rx="3" fill="#ff5f66" transform="rotate(45 38 35.5)"/>
+        </svg>
+        <div class="brand-copy"><span class="brand-name">MagataGraph</span><span class="lab-badge">LAB · 0.6</span></div>
+      </div>
+      <nav class="tabs" id="tabs" aria-label="Grafos del laboratorio"></nav>
+      <div class="top-end">
+        <span class="top-kicker">SEÑAL / CONTROL</span>
+        <span class="proto-pill"><i></i>prototipo abierto</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="rail" aria-label="Variables">
+        <div class="section-no">01 <span>/ MAPA DE SÍMBOLOS</span></div>
+        <h2 id="rail-title">Variables</h2>
+        <p class="rail-hint" id="rail-hint"></p>
+        <div id="variables" class="variables"></div>
+        <div class="rail-foot">
+          <span class="rail-foot-mark"></span>
+          <p><b>Todo es inspeccionable.</b> Pulsa una variable, un nodo o un electrón para ver su ficha técnica.</p>
+        </div>
+      </aside>
+
+      <section class="stage" aria-label="Grafo de señales">
+        <div class="stage-head">
+          <div class="stage-title">
+            <div class="section-no light">02 <span>/ EL SISTEMA EN MOVIMIENTO</span></div>
+            <h1 id="graph-title"></h1>
+            <p id="graph-summary"></p>
+          </div>
+          <div class="note-chip" id="graph-note"></div>
+        </div>
+        <div class="packet-rail" id="packet-rail" aria-label="Electrones"></div>
+        <div class="viewport" id="viewport">
+          <div class="world" id="world">
+            <svg class="wires" id="wires" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div class="nodes" id="nodes"></div>
+            <div class="labels" id="labels"></div>
+            <div class="tokens" id="tokens"></div>
+          </div>
+          <div class="zoom-tools" aria-label="Vista del grafo">
+            <button type="button" id="zoom-out" aria-label="Alejar">−</button>
+            <button type="button" id="zoom-fit" class="zoom-readout" title="Centrar grafo">100%</button>
+            <button type="button" id="zoom-in" aria-label="Acercar">+</button>
+          </div>
+          <div class="viewport-hint"><span class="drag-dot"></span>ARRASTRA PARA MOVER <b>·</b> RUEDA PARA ACERCAR</div>
+        </div>
+        <div class="transport" aria-label="Reproducción">
+          <button type="button" class="round-btn play" id="btn-play" aria-label="Pausar">
+            <svg class="ico-pause" viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="4" width="3.4" height="12" rx="1"/><rect x="11.6" y="4" width="3.4" height="12" rx="1"/></svg>
+            <svg class="ico-play" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.8 Q6 3 6.8 3.4 L16 9.4 Q17 10 16 10.6 L6.8 16.6 Q6 17 6 16.2 Z"/></svg>
+          </button>
+          <button type="button" class="round-btn ghost" id="btn-reset" aria-label="Reiniciar grabación" title="Reiniciar">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.2 10a5.8 5.8 0 1 0 1.8-4.2M4 3.8v3.4h3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="scrub">
+            <div class="scrub-top"><span class="scrub-state" id="play-state">EN CURSO</span><span class="scrub-time"><b id="clock">0.00</b><span id="duration"> / 5.90 s</span></span></div>
+            <input type="range" id="timeline" min="0" max="1000" step="1" value="0" aria-label="Avance de la grabación">
+          </div>
+          <div class="speeds" id="speeds" aria-label="Velocidad de reproducción">
+            <span>VELOCIDAD</span>
+            <div>
+              <button type="button" data-speed="0.5">0.5×</button>
+              <button type="button" data-speed="1" class="active">1×</button>
+              <button type="button" data-speed="2">2×</button>
+              <button type="button" data-speed="4">4×</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="inspector" aria-label="Inspector">
+        <div class="section-no">03 <span>/ FICHA TÉCNICA</span></div>
+        <div id="inspector-body" class="inspector-body"></div>
+      </aside>
+    </main>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+  <script id="lab-data" type="application/json">{"version":"0.6.0","orden":["lazo","pid","arranque"],"grafos":{"lazo":{"id":"lazo","index":"01","tab":"Lazo completo","title":"Lazo de balanceo","summary":"Cómo viaja una inclinación desde el sensor hasta el motor y regresa convertida en movimiento.","note":"Instantánea didáctica · k = 184 · Δt = 10 ms","width":1000,"height":560,"nodes":[{"id":"imu","kind":"sensor","tag":"SENSOR · IMU","title":"IMU","glyph":"◉","formula":"a(t), ω(t)","color":"#4ed8ff","x":16,"y":212,"w":112,"h":118,"simple":"Los sentidos del robot: mide hacia dónde se inclina y cómo está girando.","equation":"m(t) = [aₓ(t), aᵧ(t), a_z(t), ωₓ(t)]ᵀ","technical":"Es un MPU-6050 de seis ejes. El acelerómetro mide la gravedad repartida entre sus ejes y el giróscopo mide velocidad angular. Cada lectura es una muestra cruda, todavía sin convertir a ángulo.","inputs":["gravedad","giro del chasis"],"outputs":["mₖ → muestras crudas"],"assigns":[],"inside":[{"title":"Dentro del chip","text":"Los MEMS convierten aceleración y rotación en capacidades; un ADC interno entrega registros de 16 bits. El visor no necesita el bus físico: recibe la muestra ya empaquetada."},{"title":"Por qué importa","text":"El acelerómetro halla la vertical a largo plazo; el giróscopo responde rápido pero acumula sesgo. Por eso el siguiente bloque combina ambos."}]},{"id":"leer","kind":"variable","tag":"ASIGNA · NUEVO","title":"θₖ","simple":"Convierte las muestras del sensor en un ángulo comprensible y guarda el resultado en la variable θₖ.","formula":"θₖ ← fusionar_imu(a, ω, θₖ₋₁)","color":"#b69cff","x":160,"y":200,"w":160,"h":130,"technical":"Primero predice el ángulo integrando el giro y después lo corrige con el ángulo que sugiere el acelerómetro. El 98 % viene del giro y el 2 % del acelerómetro; es un filtro complementario didáctico.","equation":"θ_giro = θₖ₋₁ + ωₓΔt\nθ_acc = atan2(aᵧ, a_z)\nθₖ = 0.98·θ_giro + 0.02·θ_acc","inputs":["mₖ: aᵧ, a_z, ωₓ","θₖ₋₁: estado"],"outputs":["θₖ = +0.052 rad"],"assigns":["theta"],"inside":[{"title":"Nivel de señal","text":"El giroscopio aporta una pendiente suave y el acelerómetro una referencia absoluta ruidosa. La mezcla reduce el ruido sin la deriva pura de integrar el giro."},{"title":"Nivel de implementación","text":"El resultado se publica como número de coma flotante en radianes. En firmware real suele almacenarse en float de 32 bits; aquí se muestra con tres decimales."}]},{"id":"theta_ref","kind":"constant","tag":"PARÁMETRO","title":"θ_ref","formula":"0.000 rad","color":"#ffc65c","x":352,"y":66,"w":132,"h":58,"simple":"Es el punto de equilibrio que pedimos: el robot completamente vertical.","technical":"Referencia del lazo. El error siempre se mide respecto a este valor. Si se desea una ligera inclinación para avanzar, se cambia aquí, no dentro del PID.","equation":"θ_ref = 0.000 rad = 0.000°","inputs":[],"outputs":["θ_ref"],"assigns":[],"inside":[{"title":"Dónde vive","text":"Constante de configuración. En este ejemplo θ_ref = 0 rad; un valor distinto ordenaría mantener un ángulo distinto."}]},{"id":"error","kind":"variable","tag":"RESTA · ASIGNA","title":"eₖ","color":"#ff8fb8","x":354,"y":200,"w":154,"h":130,"formula":"eₖ ← θₖ − θ_ref","simple":"Compara el ángulo real con el deseado. El resultado, el error eₖ, dice cuánto y hacia dónde corregir.","equation":"eₖ = θₖ − θ_ref = 0.052 − 0.000 = +0.052 rad","technical":"Es el nodo comparador del lazo. Con nuestra convención, un error positivo indica que el robot se inclina hacia adelante. El signo es información: no se toma valor absoluto porque el motor debe corregir en la dirección correcta.","inputs":["θₖ = +0.052 rad","θ_ref = 0.000 rad"],"outputs":["eₖ = +0.052 rad"],"assigns":["e"],"inside":[{"title":"Nivel de señal","text":"La entrada ya está en radianes. La operación es una resta algebraica simple, pero establece la unidad y el signo de todo lo que ocurre después."},{"title":"Nivel de implementación","text":"Una resta en coma flotante. La referencia puede llegar como parámetro y la medición desde el filtro; aquí se juntan visualmente como dos electrones distintos."}]},{"id":"Kp","kind":"constant","tag":"PARÁMETRO","title":"Kₚ","formula":"420 %/rad","color":"#ffc65c","x":530,"y":54,"w":82,"h":58,"simple":"Define cuánto reaccionar al error actual, sin esperar ni recordar nada.","technical":"Ganancia proporcional: multiplica el error presente. Con 0.052 rad de inclinación aporta 420·0.052 = 21.840 % de orden motriz. Un valor muy alto suele producir oscilación.","equation":"Kₚ = 420 %/rad","inputs":[],"outputs":["Kₚ"],"assigns":[],"inside":[{"title":"Unidades","text":"La salida está en % de orden y la entrada en rad, por eso Kₚ se mide en %/rad. No es un número adimensional."}]},{"id":"Ki","kind":"constant","tag":"PARÁMETRO","title":"Kᵢ","formula":"900 %/(rad·s)","color":"#ffc65c","x":616,"y":40,"w":94,"h":58,"simple":"Da peso al error que se acumula con el tiempo. Sirve para vencer pequeñas inclinaciones persistentes.","technical":"Ganancia integral. Cada muestra aporta Kᵢ·eₖ·Δt; en este ciclo 900·0.052·0.010 = 0.468 % que se suman al acumulado anterior.","equation":"Ki = 900 %/(rad·s); ΔIₖ = Kᵢ·eₖ·Δt = +0.468 %","inputs":[],"outputs":["Kᵢ"],"assigns":[],"inside":[{"title":"Por qué tiene memoria","text":"El integrador es la única parte del PID que recuerda ciclos pasados. Por eso puede empujar aunque el error actual sea diminuto y por eso necesita un límite."}]},{"id":"Kd","kind":"constant","tag":"PARÁMETRO","title":"K_d","formula":"14 %·s/rad","color":"#ffc65c","x":716,"y":54,"w":86,"h":58,"simple":"Anticipa: reacciona a qué tan rápido cambia el error, no solo a su tamaño.","technical":"Ganancia derivativa. Se multiplica por la pendiente del error Δeₖ/Δt. En este ciclo esa pendiente vale 0.6 rad/s, así que aporta 14·0.6 = 8.400 %.","equation":"K_d = 14 %·s/rad","inputs":[],"outputs":["K_d"],"assigns":[],"inside":[{"title":"Ruido","text":"La derivada amplifica cambios rápidos. En hardware real suele filtrarse; aquí se usa como ejemplo algebraico limpio."}]},{"id":"pid","kind":"controller","tag":"CONTROLADOR PID","title":"PID","glyph":"Σ","color":"#c9f56b","x":548,"y":192,"w":164,"h":144,"formula":"u_raw ← P + I + D","simple":"Es el cerebro que decide cuánto empujar: reacciona al error actual, acumula el pasado y anticipa el cambio.","equation":"u_raw,k = Kₚeₖ + Kᵢ Σⱼ₌₀ᵏ eⱼΔt + K_d (eₖ − eₖ₋₁)/Δt","technical":"Recibe el error y las ganancias y calcula una orden en porcentaje. La salida u_raw de este ciclo es +42.708 %. El integrador interior está limitado a ±35 % para evitar windup. La suma todavía no conoce los límites físicos del motor: de eso se encarga el bloque siguiente.","inputs":["eₖ = +0.052 rad","Kₚ, Kᵢ, K_d","estados eₖ₋₁, Iₖ₋₁"],"outputs":["u_raw = +42.708 %"],"assigns":["u_raw"],"open":"pid","open_label":"Abrir el PID por dentro","inside":[{"title":"Álgebra desarrollada","text":"Pₖ = 420·0.052 = 21.840 %\nΔeₖ = 0.052 − 0.046 = 0.006 rad\nIₖ = sat(12.000 + 900·0.052·0.010, ±35) = 12.468 %\nDₖ = 14·(0.006/0.010) = 8.400 %\nu_raw,k = 21.840 + 12.468 + 8.400 = 42.708 %"},{"title":"Protección interna","text":"El integrador se satura a ±I_max = ±35 %. Así, si el robot queda apoyado mucho tiempo, I no crece sin límite y no entrega un golpe de motor al levantarlo (anti-windup)."},{"title":"Implementación","text":"Se ejecuta cada Δt = 10 ms en la interrupción del temporizador. Este nodo es un contenedor: al pulsar el botón se abre el grafo donde cada suma, resta, producto y acumulación aparece por separado."}]},{"id":"limite","kind":"variable","tag":"SATURA · ASIGNA","title":"u_sat","color":"#ffc65c","x":744,"y":204,"w":116,"h":126,"formula":"u_sat ← clip(u_raw, ±100 %)","simple":"Pone un techo y un piso a la orden para no pedirle al motor algo que no puede entregar.","equation":"u_sat,k = clip(u_raw,k, −100 %, +100 %) = +42.708 %","technical":"El actuador acepta una orden firmada entre −100 % y +100 %. Si u_raw supera el límite se recorta; si está dentro, pasa intacto. En esta instantánea no hay recorte. Limitar la salida evita desbordar el PWM, pero el anti-windup del integrador es una protección distinta y vive dentro del PID.","inputs":["u_raw = +42.708 %"],"outputs":["u_sat = +42.708 %"],"assigns":["u_sat"],"inside":[{"title":"Nivel de señal","text":"Una función de saturación continua y con memoria nula: para cada entrada devuelve exactamente un valor acotado."},{"title":"Nivel de hardware","text":"Aquí el 100 % representa el máximo ciclo de trabajo permitido. El signo no se pierde: indica el sentido de giro."}]},{"id":"driver","kind":"actuator","tag":"ACTUADOR","title":"Puente H","color":"#ff9a76","x":876,"y":204,"w":112,"h":126,"formula":"τₖ ← Kₜ·u_sat","simple":"Traduce la orden en porcentaje a una acción física: corriente en el motor y par en las ruedas.","equation":"τₖ = Kₜ·u_sat,k = 0.00048 N·m/% · 42.708 % = +0.02050 N·m","technical":"El puente H usa PWM para regular la potencia media y conmuta la polaridad para cambiar el sentido. La constante Kₜ = 0.00048 N·m/% es propia de este ejemplo. Un torque positivo empuja las ruedas hacia adelante para intentar llevar el centro de masa de vuelta a la vertical.","inputs":["u_sat = +42.708 %"],"outputs":["τₖ = +0.02050 N·m"],"assigns":["tau"],"inside":[{"title":"Electrónica de potencia","text":"Cuatro interruptores forman el puente. El duty del PWM modula la tensión media aplicada al motor; la dirección se elige encendiendo la diagonal adecuada."},{"title":"Modelo usado","text":"Se idealiza el driver como una ganancia estática τ = Kₜ·u_sat, sin zona muerta, inercia eléctrica ni fricción. Es suficiente para seguir el dato que viaja."}]},{"id":"planta","kind":"plant","tag":"PLANTA · MECÁNICA","title":"Robot balancín","color":"#5eead4","x":804,"y":410,"w":178,"h":92,"formula":"θ(t+Δt) → IMU","simple":"Es el robot de verdad: con el par aplicado a las ruedas, el cuerpo se mueve y su inclinación cambia. El IMU vuelve a medir ese efecto.","equation":"θₖ₊₁ ← θₖ + ωₖ₊₁·Δt   (modelo didáctico)","technical":"La planta incluye cuerpo, ruedas, gravedad, inercia y fricción. El torque no fija el ángulo directamente: lo acelera y la dinámica decide la respuesta. Para que el lazo se entienda se muestra un modelo discreto simplificado con θₖ₊₁ = +0.047 rad; no es una simulación validada para sintonizar un robot físico.","inputs":["τₖ = +0.02050 N·m"],"outputs":["θ(t+Δt) → nueva medición"],"assigns":["theta_next"],"inside":[{"title":"Física que representa","text":"Es un péndulo invertido sobre ruedas. Si el cuerpo se inclina hacia adelante, las ruedas deben acelerar hacia adelante para volver a colocar el centro de masa sobre el punto de apoyo."},{"title":"Nivel de simulación","text":"El prototipo usa una planta de juguete: actualiza el ángulo con la velocidad angular estimada. No modela saturación de ruedas, deslizamiento ni fricción; las cifras son una instantánea didáctica."}]}],"edges":[{"from":"imu","to":"leer","color":"#4ed8ff","duration":0.65,"payload":{"symbol":"m","value":"aᵧ=+0.094 g · a_z=+0.994 g · ωₓ=−0.008 rad/s","kind":"vector de medición","meaning":"La muestra cruda del sensor: aceleración específica en dos ejes y velocidad angular en el eje de balanceo.","equation":"mₖ = [aᵧ, a_z, ωₓ]ᵀ","short":"mₖ","raw":{"muestra":"m[k]","a_y_g":0.094,"a_z_g":0.994,"omega_x_rad_s":-0.008,"t_s":1.84}},"label":"mₖ","via":[],"from_port":null,"to_port":null,"executed":true,"id":"E-001"},{"from":"leer","to":"error","color":"#4ed8ff","duration":0.7,"payload":{"symbol":"θₖ","value":"+0.052 rad","kind":"ángulo · coma flotante","meaning":"Inclinación estimada respecto a la vertical; positiva si el robot cae hacia adelante.","equation":"θₖ = 0.98(θₖ₋₁ + ωₓΔt) + 0.02·atan2(aᵧ, a_z)","short":"θₖ","raw":{"simbolo":"theta_k","valor_rad":0.052,"aprox_deg":2.98,"unidad":"rad","k":184}},"label":"θₖ","via":[],"from_port":null,"to_port":null,"executed":true,"id":"E-002"},{"from":"theta_ref","to":"error","color":"#ffc65c","duration":0.55,"payload":{"symbol":"θ_ref","value":"0.000 rad","kind":"constante de referencia","meaning":"El ángulo que se quiere mantener: vertical perfecta en este ejemplo.","equation":"θ_ref = 0.000 rad","short":"θ_ref","raw":{"simbolo":"theta_ref","valor_rad":0.0,"unidad":"rad","tipo":"constante"}},"label":"θ_ref","via":[],"from_port":null,"to_port":null,"executed":true,"id":"E-003"},{"from":"error","to":"pid","color":"#ff8fb8","duration":0.75,"payload":{"symbol":"eₖ","value":"+0.052 rad","kind":"error angular · coma flotante","meaning":"Cuánto se aparta la inclinación medida de la referencia. El signo conserva el lado hacia el que hay que corregir.","equation":"eₖ = θₖ − θ_ref","short":"eₖ","raw":{"simbolo":"e_k","valor_rad":0.052,"unidad":"rad","signo":"+ = inclinación adelante","k":184}},"label":"eₖ","via":[],"from_port":null,"to_port":null,"executed":true,"id":"E-004"},{"from":"Kp","to":"pid","color":"#ffc65c","duration":0.8,"payload":{"symbol":"Kₚ","value":"420 %/rad","kind":"ganancia · constante","meaning":"Cuántos por ciento de orden motriz añade cada radián de error actual.","equation":"Kₚ = 420 %/rad","short":"Kₚ","raw":{"simbolo":"Kp","valor":420.0,"unidad":"%/rad","tipo":"constante"}},"label":"Kₚ","via":[],"from_port":null,"to_port":null,"executed":true,"id":"E-005"},{"from":"Ki","to":"pid","color":"#ffc65c","duration":1.0,"payload":{"symbol":"Kᵢ","value":"900 %/(rad·s)","kind":"ganancia · constante","meaning":"Cuánto pesa cada radián de error por cada segundo que permanece acumulado.","equation":"Kᵢ = 900 %/(rad·s)","short":"Kᵢ","raw":{"simbolo":"Ki","valor":900.0,"unidad":"%/(rad*s)","tipo":"constante"}},"label":"Kᵢ","via":[],"from_port":null,"to_port":null,"executed":true,"id":"E-006"},{"from":"Kd","to":"pid","color":"#ffc65c","duration":1.2,"payload":{"symbol":"K_d","value":"14 %·s/rad","kind":"ganancia · constante","meaning":"Cuánto anticipa el control por cada radián por segundo de cambio del error.","equation":"K_d = 14 %·s/rad","short":"K_d","raw":{"simbolo":"Kd","valor":14.0,"unidad":"%*s/rad","tipo":"constante"}},"label":"K_d","via":[[759,112],[759,158],[690,158]],"from_port":null,"to_port":[690,192],"executed":true,"id":"E-007"},{"from":"pid","to":"limite","color":"#c9f56b","duration":0.9,"payload":{"symbol":"u_raw","value":"+42.708 %","kind":"orden de control · coma flotante","meaning":"Resultado sin recortar del PID: magnitud y signo antes de comprobar los límites del actuador.","equation":"u_raw,k = Pₖ + Iₖ + Dₖ","short":"u_raw","raw":{"simbolo":"u_raw","valor_pct":42.708,"unidad":"%","signo":"+ = empujar adelante","k":184}},"label":"u_raw","via":[],"from_port":null,"to_port":null,"executed":true,"id":"E-008"},{"from":"limite","to":"driver","color":"#ffc65c","duration":0.75,"payload":{"symbol":"u_sat","value":"+42.708 %","kind":"orden limitada · coma flotante","meaning":"La misma orden después de saturar a ±100 %. En este ciclo no hubo recorte.","equation":"u_sat,k = clip(u_raw,k, −100 %, +100 %)","short":"u_sat","raw":{"simbolo":"u_sat","valor_pct":42.708,"unidad":"%","limites":[-100.0,100.0],"recortado":false,"k":184}},"label":"u_sat","via":[],"from_port":null,"to_port":null,"executed":true,"id":"E-009"},{"from":"driver","to":"planta","color":"#ff9a76","duration":0.9,"payload":{"symbol":"τₖ","value":"+0.02050 N·m","kind":"par motor · coma flotante","meaning":"Torque equivalente que el puente H pide al motor para este ciclo; positivo significa empuje hacia adelante.","equation":"τₖ = Kₜ·u_sat,k","short":"τₖ","raw":{"simbolo":"tau_k","valor_nm":0.02049984,"unidad":"N·m","Kt_nm_por_pct":0.00048,"k":184}},"label":"τₖ","via":[],"from_port":null,"to_port":null,"executed":true,"id":"E-010"},{"from":"planta","to":"imu","color":"#5eead4","duration":1.25,"payload":{"symbol":"θₖ₊₁","value":"+0.047 rad","kind":"retroalimentación · predicción","meaning":"Inclinación estimada en la siguiente muestra. El IMU la volverá a medir; aquí se ilustra el cierre del lazo.","equation":"θₖ₊₁ ← θₖ + ωₖ₊₁·Δt","short":"θₖ₊₁","raw":{"simbolo":"theta_next","valor_rad":0.047,"unidad":"rad","modelo":"planta didáctica","k_mas_1":185}},"label":"θₖ₊₁","via":[[893,536],[72,536]],"from_port":[893,502],"to_port":[72,330],"executed":true,"feedback":true,"id":"E-011"}],"variables":[{"id":"theta","symbol":"θₖ","name":"Ángulo de inclinación","value":"+0.052 rad","group":"signal","color":"#4ed8ff","kind":"medido","event":"creada","origin":"leer","consumers":["error"],"simple":"Cuánto se inclina el robot respecto a la vertical, en radianes. Positivo significa hacia adelante.","equation":"θₖ = +0.052 rad ≈ +2.98°","technical":"Variable calculada por el filtro complementario del bloque Leer IMU. Se actualiza en cada muestra y se guarda para la siguiente predicción del giroscopio.","raw":{"nombre":"theta_k","valor":0.052,"unidad":"rad","k":184},"inside":[{"title":"Origen del dato","text":"No viene directo del sensor: nace al fusionar aceleración y giro en el bloque Leer."}]},{"id":"e","symbol":"eₖ","name":"Error angular","value":"+0.052 rad","group":"signal","color":"#ff8fb8","kind":"calculado","event":"creada","origin":"error","consumers":["pid"],"simple":"La distancia angular entre la inclinación real y la que deseamos. Es la entrada que alimenta al PID.","equation":"eₖ = θₖ − θ_ref = +0.052 rad","technical":"Variable de error firmada. Conserva el signo para que el control sepa en qué dirección empujar.","raw":{"nombre":"e_k","valor":0.052,"unidad":"rad","k":184},"inside":[{"title":"Por qué no usar |e|","text":"El valor absoluto perdería el lado de la inclinación; el motor no sabría si empujar hacia adelante o atrás."}]},{"id":"u_raw","symbol":"u_raw","name":"Orden de control","value":"+42.708 %","group":"signal","color":"#c9f56b","kind":"calculado","event":"creada","origin":"pid","consumers":["limite"],"simple":"El empuje que pide el PID antes de comprobar si cabe dentro del rango del motor.","equation":"u_raw = P + I + D = +42.708 %","technical":"Suma de los tres términos del controlador. El signo positivo ordena empuje hacia adelante. Su descomposición completa está en el grafo «PID por dentro».","raw":{"nombre":"u_raw","valor":42.708,"unidad":"%","k":184},"inside":[{"title":"Cómo se forma","text":"21.840 % proporcional + 12.468 % integral + 8.400 % derivativo = 42.708 %."}],"open":"pid","open_label":"Ver cómo nace u_raw"},{"id":"u_sat","symbol":"u_sat","name":"Orden saturada","value":"+42.708 %","group":"signal","color":"#ffc65c","kind":"calculado","event":"creada","origin":"limite","consumers":["driver"],"simple":"La orden de control ya respetando el máximo y el mínimo que el actuador admite.","equation":"u_sat = clip(u_raw, −100 %, +100 %) = +42.708 %","technical":"Si u_raw hubiera superado ±100 %, aquí se recortaría. En esta instantánea el valor pasa sin cambios.","raw":{"nombre":"u_sat","valor":42.708,"unidad":"%","k":184,"recortado":false},"inside":[{"title":"Diferencia con anti-windup","text":"La saturación acota la salida hacia el motor. El anti-windup acota lo que el integrador puede acumular por dentro. Son dos protecciones distintas."}]},{"id":"tau","symbol":"τₖ","name":"Par motriz","value":"+0.02050 N·m","group":"signal","color":"#ff9a76","kind":"estimado","event":"creada","origin":"driver","consumers":["planta"],"simple":"La fuerza de giro efectiva que el driver pide a las ruedas en esta muestra.","equation":"τₖ = Kₜ·u_sat = +0.02050 N·m","technical":"Variable física estimada a partir de la orden eléctrica. No se ha medido con un torquímetro; es el resultado del modelo estático del puente H.","raw":{"nombre":"tau_k","valor":0.02049984,"unidad":"N*m","k":184},"inside":[{"title":"Qué hace con el robot","text":"El par acelera las ruedas. El cuerpo responde según su inercia y la gravedad; esa respuesta es la que mide el IMU."}]},{"id":"theta_next","symbol":"θₖ₊₁","name":"Inclinación siguiente","value":"+0.047 rad","group":"signal","color":"#5eead4","kind":"predicción","event":"estimada","origin":"planta","consumers":["imu"],"simple":"La inclinación que se espera en la próxima muestra después de aplicar el par. Cierra la historia para que el ciclo vuelva a empezar.","equation":"θₖ₊₁ = +0.047 rad   (valor ilustrativo)","technical":"Es la salida de la planta didáctica y la entrada física del IMU en el siguiente ciclo. Se muestra como predicción para explicar la realimentación; no es una medición de hardware.","raw":{"nombre":"theta_next","valor":0.047,"unidad":"rad","modelo":"didactico"},"inside":[{"title":"Cierre del lazo","text":"El robot cambia de postura, el sensor lo vuelve a medir y el error se recalcula. Un lazo de control nunca termina en una sola pasada."}]},{"id":"theta_ref","symbol":"θ_ref","name":"Ángulo de referencia","value":"0.000 rad","group":"param","color":"#ffc65c","kind":"constante","event":"fija","origin":"theta_ref","consumers":["error"],"simple":"La postura que consideramos equilibrio perfecto.","equation":"θ_ref = 0.000 rad","technical":"Punto de ajuste del lazo. Cambiarlo cambia el objetivo de inclinación, no las ganancias.","raw":{"nombre":"theta_ref","valor":0.0,"unidad":"rad"},"inside":[],"source":true},{"id":"Kp","symbol":"Kₚ","name":"Ganancia proporcional","value":"420 %/rad","group":"param","color":"#ffc65c","kind":"constante","event":"fija","origin":"Kp","consumers":["pid"],"simple":"Cuánto pesa el error actual en la orden.","equation":"Kₚ = 420 %/rad","technical":"Ganancia que multiplica eₖ. En el ejemplo aporta Pₖ = 420·0.052 = +21.840 %.","raw":{"nombre":"Kp","valor":420.0,"unidad":"%/rad"},"inside":[],"source":true},{"id":"Ki","symbol":"Kᵢ","name":"Ganancia integral","value":"900 %/(rad·s)","group":"param","color":"#ffc65c","kind":"constante","event":"fija","origin":"Ki","consumers":["pid"],"simple":"Cuánto pesa el error que se acumula en el tiempo.","equation":"Kᵢ = 900 %/(rad·s)","technical":"Escala la suma de errores pasados; este ciclo añade Kᵢ·eₖ·Δt = +0.468 % al integrador.","raw":{"nombre":"Ki","valor":900.0,"unidad":"%/(rad*s)"},"inside":[],"source":true},{"id":"Kd","symbol":"K_d","name":"Ganancia derivativa","value":"14 %·s/rad","group":"param","color":"#ffc65c","kind":"constante","event":"fija","origin":"Kd","consumers":["pid"],"simple":"Cuánto pesa la rapidez con que cambia el error.","equation":"K_d = 14 %·s/rad","technical":"Multiplica la pendiente del error. Aquí Dₖ = 14·(0.006/0.010) = +8.400 %.","raw":{"nombre":"Kd","valor":14.0,"unidad":"%*s/rad"},"inside":[],"source":true},{"id":"Kt","symbol":"Kₜ","name":"Constante del actuador","value":"0.00048 N·m/%","group":"param","color":"#ffc65c","kind":"constante","event":"fija","origin":null,"consumers":["driver"],"simple":"Cuánto par entrega cada punto porcentual de la orden al motor.","equation":"Kₜ = 0.00048 N·m/%","technical":"Ganancia estática usada por el driver para convertir u_sat en el par estimado τₖ. Es un parámetro del ejemplo, no una medición.","raw":{"nombre":"Kt","valor":0.00048,"unidad":"N*m/%"},"inside":[],"source":true},{"id":"dt","symbol":"Δt","name":"Periodo de control","value":"0.010 s","group":"param","color":"#ffc65c","kind":"constante","event":"fija","origin":null,"consumers":["pid","planta"],"simple":"Cada cuánto se actualiza la orden: diez milisegundos, cien veces por segundo.","equation":"Δt = 0.010 s = 10 ms, f_s = 100 Hz","technical":"Periodo fijo de muestreo. Escala la integral (e·Δt) y la derivada (Δe/Δt). En el prototipo se toma como constante; en firmware real conviene medirlo con el temporizador.","raw":{"nombre":"dt","valor":0.01,"unidad":"s"},"inside":[],"source":true}],"default_select":{"type":"electron","id":"E-008"},"focus_time":2.48,"rail_title":"Variables del ciclo","rail_hint":"Se encienden cuando el dato llega a su nodo.","about":"Un ciclo de control de 10 ms. Flechas de colores = información; electrones = una muestra concreta viajando por el cable.","electrones":11},"pid":{"id":"pid","index":"02","tab":"PID por dentro","title":"Un PID, tres ideas","summary":"Dentro del controlador: el error se multiplica, se acumula y se deriva. Cada letra es una operación y una variable.","note":"k = 184 · muestra didáctica · valores en % de orden","width":1000,"height":560,"nodes":[{"id":"ek","kind":"variable","tag":"ENTRADA · k = 184","title":"eₖ","color":"#ff8fb8","x":18,"y":94,"w":136,"h":92,"formula":"eₖ = +0.052 rad","simple":"El error angular que llega desde el comparador. Aquí se usa tres veces: para el término P, para el integrador y para medir cómo cambia.","equation":"eₖ = θₖ − θ_ref = +0.052 rad","technical":"Variable de entrada ya calculada en el grafo del lazo. Se reutiliza sin copiarse: cada consumidor recibe su propio electrón con una copia del mismo valor.","inputs":["desde el bloque Error"],"outputs":["eₖ = +0.052 rad"],"assigns":[],"inside":[{"title":"Qué representa","text":"Inclinación positiva sostenida: el robot se está yendo hacia adelante y el control debe producir una orden positiva."}]},{"id":"Iprev","kind":"state","tag":"ESTADO · MEMORIA","title":"Iₖ₋₁","color":"#8fa9ff","x":18,"y":238,"w":136,"h":92,"formula":"+12.000 %","simple":"Lo que el integrador aprendió en todos los ciclos anteriores. Es la memoria del PID.","equation":"Iₖ₋₁ = sumatoria escalada de errores pasados = +12.000 %","technical":"Estado persistente entre interrupciones. Al iniciar el lazo se reinicia a cero; después de 183 ciclos anteriores en este ejemplo vale +12.000 %. No sale de medir el sensor en este instante.","inputs":["ciclo k−1"],"outputs":["Iₖ₋₁ = +12.000 %"],"assigns":[],"inside":[{"title":"Por qué se guarda","text":"La integral es un acumulador: su valor actual depende de su valor anterior y del área nueva de error. Sin memoria no sería una integral."}]},{"id":"eprev","kind":"state","tag":"ESTADO · k − 1","title":"eₖ₋₁","color":"#8fa9ff","x":18,"y":424,"w":136,"h":96,"formula":"+0.046 rad","simple":"El error del ciclo anterior. Sirve para saber si el error está aumentando o disminuyendo.","equation":"eₖ₋₁ = +0.046 rad","technical":"Último error almacenado. Restándolo al actual se obtiene la variación Δeₖ en un intervalo Δt. Después de este ciclo se sobrescribe con eₖ.","inputs":["ciclo k−1"],"outputs":["eₖ₋₁ = +0.046 rad"],"assigns":[],"inside":[{"title":"Nivel de implementación","text":"Un registro float de 32 bits actualizado al final de cada interrupción: e_prev ← e_k."}]},{"id":"Kp","kind":"constant","tag":"PARÁMETRO","title":"Kₚ","formula":"420 %/rad","color":"#ffc65c","x":242,"y":20,"w":110,"h":46,"simple":"El valor de Y en «error multiplicado por Y»: la ganancia proporcional.","technical":"Parámetro visible del lazo, no una constante escondida. Convierte radianes de error en porcentaje de orden inmediata: Pₖ = 420·0.052 = +21.840 %.","equation":"Kₚ = 420 %/rad","inputs":[],"outputs":["Kₚ"],"assigns":[],"inside":[{"title":"Origen del valor","text":"Se elige al sintonizar. Aquí está fijado para la demostración; cambiarlo modifica el grafo y los electrones del término P."}]},{"id":"Ki","kind":"constant","tag":"PARÁMETRO","title":"Kᵢ","formula":"900 %/(rad·s)","color":"#ffc65c","x":430,"y":162,"w":112,"h":46,"simple":"Cuánto pesa el área de error que se acumula en cada intervalo de tiempo.","technical":"Cada ciclo suma Kᵢ·eₖ·Δt al integrador. Con estos datos: 900·0.052·0.010 = +0.468 %. El nuevo acumulado sería 12.000 + 0.468 = 12.468 %, dentro del límite ±35 %.","equation":"Kᵢ = 900 %/(rad·s)","inputs":[],"outputs":["Kᵢ"],"assigns":[],"inside":[{"title":"No confundir con Iₖ","text":"Kᵢ es una ganancia fija (constante). Iₖ es el resultado variable de aplicar esa ganancia al error acumulado."}]},{"id":"Kd","kind":"constant","tag":"PARÁMETRO","title":"K_d","formula":"14 %·s/rad","color":"#ffc65c","x":674,"y":348,"w":96,"h":46,"simple":"El multiplicador que convierte la velocidad de cambio del error en un aporte de control.","technical":"La derivada del error da 0.6 rad/s. Al multiplicarla por K_d = 14 %·s/rad se obtienen +8.400 % de orden. Este parámetro pesa la anticipación.","equation":"K_d = 14 %·s/rad","inputs":[],"outputs":["K_d"],"assigns":[],"inside":[{"title":"Leer sus unidades","text":"(%·s/rad) por (rad/s) deja %. La derivada aporta velocidad; la ganancia la vuelve un porcentaje compatible con P e I."}]},{"id":"dt","kind":"constant","tag":"PARÁMETRO","title":"Δt","formula":"0.010 s","color":"#ffc65c","x":584,"y":348,"w":78,"h":46,"simple":"El reloj del control: diez milisegundos entre muestra y muestra.","technical":"Aparece en la integral multiplicando para sumar área (e·Δt) y en la derivada dividiendo para obtener pendiente (Δe/Δt). Es el mismo parámetro físico en ambos lugares.","equation":"Δt = 0.010 s","inputs":[],"outputs":["Δt"],"assigns":[],"inside":[{"title":"Por qué se duplica en el dibujo","text":"Es un solo parámetro Δt, pero salen dos electrones porque dos operaciones distintas lo consumen. Cada cable muestra el dato que necesita su destino."}]},{"id":"Pk","kind":"assign","tag":"MULTIPLICA · ASIGNA","title":"Pₖ","color":"#4ed8ff","x":214,"y":92,"w":164,"h":96,"formula":"Pₖ ← Kₚ · eₖ","simple":"Proporcional significa «en la misma proporción»: si el error es grande, este empujón es grande; si el error desaparece, también desaparece.","equation":"Pₖ = Kₚ·eₖ = 420 %/rad · 0.052 rad = +21.840 %","technical":"Producto de la ganancia proporcional por el error actual. Reacciona de inmediato, sin memoria. Es el único término que sería suficiente para un muelle imaginario, pero no elimina por sí solo un error sostenido.","inputs":["Kₚ = 420 %/rad","eₖ = +0.052 rad"],"outputs":["Pₖ = +21.840 %"],"assigns":["P"],"inside":[{"title":"Lectura algebraica","text":"Las unidades se cancelan: (%/rad)·rad = %. El resultado es un número con signo que se sumará a los otros términos."},{"title":"Nivel de implementación","text":"Una multiplicación en coma flotante. Si se cambia Kₚ, cambia directamente la pendiente de la respuesta proporcional."}]},{"id":"Ik","kind":"assign","tag":"INTEGRA · ASIGNA","title":"Iₖ","color":"#b69cff","x":388,"y":218,"w":240,"h":110,"formula":"Iₖ ← sat(Iₖ₋₁ + Kᵢ·eₖ·Δt, ±35 %)","simple":"Integral significa «acumular área». Suma el error de este instante al de todos los anteriores para corregir desviaciones que duran.","equation":"Iₖ = sat(12.000 % + 900 %/(rad·s)·0.052 rad·0.010 s, ±35 %)\n   = sat(12.000 % + 0.468 %) = +12.468 %","technical":"Parte del estado Iₖ₋₁, añade el área rectangular Kᵢ·eₖ·Δt de este intervalo y pasa el total por saturación a ±I_max. La saturación es anti-windup: evita que el acumulador crezca sin control cuando el motor no puede seguir la orden. Mientras el error sea positivo, este término sigue creciendo.","inputs":["Iₖ₋₁ = +12.000 %","Kᵢ = 900 %/(rad·s)","eₖ = +0.052 rad","Δt = 0.010 s"],"outputs":["Iₖ = +12.468 %"],"assigns":["I"],"inside":[{"title":"El área nueva","text":"Δt es una base de 0.010 s y Kᵢ·eₖ es la altura efectiva 900·0.052 = 46.8 %/s. El rectángulo aporta 46.8·0.010 = 0.468 %."},{"title":"La memoria nueva","text":"Iₖ = 12.000 + 0.468 = 12.468 %. El acumulador anterior no se pierde: se actualiza. El límite ±35 % no se alcanza en este ciclo."},{"title":"Qué pasa si el error cambia de signo","text":"El área nueva puede restar. Iₖ es una suma con signo, no un contador que solo crece."}]},{"id":"dek","kind":"assign","tag":"RESTA · ASIGNA","title":"Δeₖ","color":"#ffc65c","x":200,"y":424,"w":156,"h":96,"formula":"Δeₖ ← eₖ − eₖ₋₁","simple":"Mide cuánto cambió el error desde la muestra anterior: la diferencia entre el error de ahora y el de antes.","equation":"Δeₖ = eₖ − eₖ₋₁ = 0.052 − 0.046 = +0.006 rad","technical":"Primera diferencia finita del error. El signo positivo indica que el error aumentó durante el último Δt. Es el numerador de la pendiente que usará el término derivativo.","inputs":["eₖ = +0.052 rad","eₖ₋₁ = +0.046 rad"],"outputs":["Δeₖ = +0.006 rad"],"assigns":["de"],"inside":[{"title":"Lectura algebraica","text":"La derivada ideal sería el límite cuando Δt tiende a cero. En tiempo discreto se aproxima con la diferencia entre dos muestras separadas por Δt."},{"title":"Nivel de implementación","text":"Una resta y, al final del ciclo, se actualiza el estado: e_prev ← e_k."}]},{"id":"Dk","kind":"assign","tag":"DERIVA Y GANA · ASIGNA","title":"Dₖ","color":"#ff9a76","x":584,"y":424,"w":190,"h":96,"formula":"Dₖ ← K_d · Δeₖ / Δt","simple":"Mira la pendiente del error: cuánto cambia por segundo. Si el error crece rápido, anticipa una corrección más fuerte para frenarlo.","equation":"Δeₖ/Δt = 0.006 rad / 0.010 s = +0.6 rad/s\nDₖ = 14 %·s/rad · 0.6 rad/s = +8.400 %","technical":"Divide la variación del error por el tiempo transcurrido para estimar su velocidad de cambio y la multiplica por K_d. El resultado es un aporte en % que se suma a los otros dos. La derivada no predice el futuro; mide la tendencia reciente y la usa como freno o anticipación.","inputs":["K_d = 14 %·s/rad","Δeₖ = +0.006 rad","Δt = 0.010 s"],"outputs":["Dₖ = +8.400 %"],"assigns":["D"],"inside":[{"title":"La pendiente","text":"Δeₖ/Δt = 0.006/0.010 = 0.6 rad/s indica que el error crece a 0.6 radianes por segundo en esta muestra."},{"title":"El aporte","text":"K_d convierte esa pendiente en +8.400 % de orden motriz. Cuanto más brusco el cambio, mayor el aporte, por eso puede amplificar ruido de medición."}]},{"id":"sum","kind":"assign","tag":"SUMA · ASIGNA","title":"u_raw","glyph":"Σ","color":"#c9f56b","x":804,"y":218,"w":158,"h":108,"formula":"u_raw ← Pₖ + Iₖ + Dₖ","simple":"Reúne los tres consejos: el empujón inmediato de P, la memoria de I y la anticipación de D. El resultado es la orden de control en crudo.","equation":"u_raw = Pₖ + Iₖ + Dₖ = 21.840 + 12.468 + 8.400 = +42.708 %","technical":"Suma algebraica de los tres términos en porcentaje. Es la salida del PID antes de aplicar la saturación del actuador que aparece en el grafo del lazo. No se recorta aquí; la orden queda lista para pasar a límites físicos.","inputs":["Pₖ = +21.840 %","Iₖ = +12.468 %","Dₖ = +8.400 %"],"outputs":["u_raw = +42.708 %"],"assigns":["u_raw"],"inside":[{"title":"Comprobación aritmética","text":"21.840 + 12.468 = 34.308; 34.308 + 8.400 = 42.708 %. El resultado positivo pide empujar hacia adelante para corregir la caída hacia adelante."},{"title":"Siguiente parada","text":"Volver al grafo del lazo: u_raw viaja como un electrón hacia el bloque de saturación y luego al puente H."}],"open":"lazo","open_label":"Volver al lazo completo"}],"edges":[{"from":"ek","to":"Pk","color":"#ff8fb8","duration":0.55,"payload":{"symbol":"eₖ","value":"+0.052 rad","kind":"error angular · coma flotante","meaning":"Cuánto se aparta la inclinación medida de la referencia. El signo conserva el lado hacia el que hay que corregir.","equation":"eₖ = θₖ − θ_ref","short":"eₖ","raw":{"simbolo":"e_k","valor_rad":0.052,"unidad":"rad","signo":"+ = inclinación adelante","k":184}},"label":"eₖ","via":[],"from_port":[154,132],"to_port":[214,138],"executed":true,"id":"E-001"},{"from":"Kp","to":"Pk","color":"#ffc65c","duration":0.35,"payload":{"symbol":"Kₚ","value":"420 %/rad","kind":"ganancia · constante","meaning":"Cuántos por ciento de orden motriz añade cada radián de error actual.","equation":"Kₚ = 420 %/rad","short":"Kₚ","raw":{"simbolo":"Kp","valor":420.0,"unidad":"%/rad","tipo":"constante"}},"label":"Kₚ","via":[],"from_port":[297,66],"to_port":[297,92],"executed":true,"id":"E-002"},{"from":"ek","to":"Ik","color":"#ff8fb8","duration":0.7,"payload":{"symbol":"eₖ","value":"+0.052 rad","kind":"error angular · coma flotante","meaning":"Cuánto se aparta la inclinación medida de la referencia. El signo conserva el lado hacia el que hay que corregir.","equation":"eₖ = θₖ − θ_ref","short":"eₖ","raw":{"simbolo":"e_k","valor_rad":0.052,"unidad":"rad","signo":"+ = inclinación adelante","k":184}},"label":"eₖ","via":[[176,132],[176,266]],"from_port":null,"to_port":[388,266],"executed":true,"id":"E-003"},{"from":"Iprev","to":"Ik","color":"#8fa9ff","duration":0.55,"payload":{"symbol":"Iₖ₋₁","value":"+12.000 %","kind":"estado · coma flotante","meaning":"Área acumulada de error hasta el ciclo anterior, ya escalada por Kᵢ.","equation":"Iₖ₋₁ = +12.000 %","short":"Iₖ₋₁","raw":{"simbolo":"I_prev","valor_pct":12.0,"unidad":"%","k_menos_1":183}},"label":"Iₖ₋₁","via":[],"from_port":[154,284],"to_port":[388,284],"executed":true,"id":"E-004"},{"from":"Ki","to":"Ik","color":"#ffc65c","duration":0.45,"payload":{"symbol":"Kᵢ","value":"900 %/(rad·s)","kind":"ganancia · constante","meaning":"Cuánto pesa cada radián de error por cada segundo que permanece acumulado.","equation":"Kᵢ = 900 %/(rad·s)","short":"Kᵢ","raw":{"simbolo":"Ki","valor":900.0,"unidad":"%/(rad*s)","tipo":"constante"}},"label":"Kᵢ","via":[],"from_port":[486,208],"to_port":[486,218],"executed":true,"id":"E-005"},{"from":"dt","to":"Ik","color":"#ffc65c","duration":0.35,"payload":{"symbol":"Δt","value":"0.010 s","kind":"periodo de muestreo · constante","meaning":"Tiempo entre dos ejecuciones del lazo: 100 Hz. Escala la integral y la derivada.","equation":"Δt = 1 / f_s = 1 / 100 Hz","short":"Δt","raw":{"simbolo":"dt","valor_s":0.01,"unidad":"s","frecuencia_hz":100,"tipo":"constante"}},"label":"Δt","via":[],"from_port":[625,348],"to_port":[625,328],"executed":true,"id":"E-006"},{"from":"ek","to":"dek","color":"#ff8fb8","duration":0.65,"payload":{"symbol":"eₖ","value":"+0.052 rad","kind":"error angular · coma flotante","meaning":"Cuánto se aparta la inclinación medida de la referencia. El signo conserva el lado hacia el que hay que corregir.","equation":"eₖ = θₖ − θ_ref","short":"eₖ","raw":{"simbolo":"e_k","valor_rad":0.052,"unidad":"rad","signo":"+ = inclinación adelante","k":184}},"label":"eₖ","via":[[176,132],[176,472]],"from_port":null,"to_port":[200,472],"executed":true,"id":"E-007"},{"from":"eprev","to":"dek","color":"#8fa9ff","duration":0.45,"payload":{"symbol":"eₖ₋₁","value":"+0.046 rad","kind":"estado · coma flotante","meaning":"Error guardado en la muestra anterior; permite medir cuánto cambió el error.","equation":"eₖ₋₁ = +0.046 rad","short":"eₖ₋₁","raw":{"simbolo":"e_prev","valor_rad":0.046,"unidad":"rad","k_menos_1":183}},"label":"eₖ₋₁","via":[],"from_port":[154,472],"to_port":[200,472],"executed":true,"id":"E-008"},{"from":"dek","to":"Dk","color":"#ffc65c","duration":0.5,"payload":{"symbol":"Δeₖ","value":"+0.006 rad","kind":"incremento angular · coma flotante","meaning":"Cambio del error entre esta muestra y la anterior.","equation":"Δeₖ = eₖ − eₖ₋₁","short":"Δeₖ","raw":{"simbolo":"delta_e_k","valor_rad":0.006,"unidad":"rad","e_k_rad":0.052,"e_prev_rad":0.046}},"label":"Δeₖ","via":[],"from_port":[356,472],"to_port":[584,472],"executed":true,"id":"E-009"},{"from":"dt","to":"Dk","color":"#ffc65c","duration":0.45,"payload":{"symbol":"Δt","value":"0.010 s","kind":"periodo de muestreo · constante","meaning":"Tiempo entre dos ejecuciones del lazo: 100 Hz. Escala la integral y la derivada.","equation":"Δt = 1 / f_s = 1 / 100 Hz","short":"Δt","raw":{"simbolo":"dt","valor_s":0.01,"unidad":"s","frecuencia_hz":100,"tipo":"constante"}},"label":"Δt","via":[],"from_port":[625,394],"to_port":[625,424],"executed":true,"id":"E-010"},{"from":"Kd","to":"Dk","color":"#ffc65c","duration":0.45,"payload":{"symbol":"K_d","value":"14 %·s/rad","kind":"ganancia · constante","meaning":"Cuánto anticipa el control por cada radián por segundo de cambio del error.","equation":"K_d = 14 %·s/rad","short":"K_d","raw":{"simbolo":"Kd","valor":14.0,"unidad":"%*s/rad","tipo":"constante"}},"label":"K_d","via":[],"from_port":[722,394],"to_port":[722,424],"executed":true,"id":"E-011"},{"from":"Pk","to":"sum","color":"#4ed8ff","duration":0.85,"payload":{"symbol":"Pₖ","value":"+21.840 %","kind":"término proporcional · coma flotante","meaning":"Parte de la orden que responde al error presente, sin memoria.","equation":"Pₖ = Kₚ·eₖ","short":"Pₖ","raw":{"simbolo":"P_k","valor_pct":21.84,"unidad":"%","Kp":420.0,"e_rad":0.052}},"label":"Pₖ","via":[[760,140],[760,250]],"from_port":null,"to_port":[804,250],"executed":true,"id":"E-012"},{"from":"Ik","to":"sum","color":"#b69cff","duration":1.05,"payload":{"symbol":"Iₖ","value":"+12.468 %","kind":"término integral · coma flotante","meaning":"Parte acumulada que elimina el error persistente. Se limita a ±35 % para no almacenar una orden irreal.","equation":"Iₖ = sat(Iₖ₋₁ + Kᵢ·eₖ·Δt, ±I_max)","short":"Iₖ","raw":{"simbolo":"I_k","valor_pct":12.468,"unidad":"%","I_prev_pct":12.0,"delta_I_pct":0.468,"limite_pct":35.0}},"label":"Iₖ","via":[],"from_port":[628,276],"to_port":[804,276],"executed":true,"id":"E-013"},{"from":"Dk","to":"sum","color":"#ff9a76","duration":0.9,"payload":{"symbol":"Dₖ","value":"+8.400 %","kind":"término derivativo · coma flotante","meaning":"Parte que reacciona a la velocidad de cambio del error; aquí frena una corrección que crece.","equation":"Dₖ = K_d·Δeₖ/Δt","short":"Dₖ","raw":{"simbolo":"D_k","valor_pct":8.4,"unidad":"%","Kd":14.0,"delta_e_rad":0.006,"dt_s":0.01}},"label":"Dₖ","via":[[880,472],[880,326]],"from_port":null,"to_port":[880,326],"executed":true,"id":"E-014"}],"variables":[{"id":"ek","symbol":"eₖ","name":"Error actual","value":"+0.052 rad","group":"signal","color":"#ff8fb8","kind":"entrada","event":"en uso","origin":null,"consumers":["Pk","Ik","dek"],"source":true,"simple":"El error que entra al PID y alimenta los tres caminos.","equation":"eₖ = +0.052 rad","technical":"Se reutiliza desde el comparador del lazo. Tres electrones distintos llevan el mismo valor a tres operaciones distintas.","raw":{"nombre":"e_k","valor":0.052,"unidad":"rad"},"inside":[{"title":"Tres consumidores","text":"P lo multiplica por Kₚ; I lo usa para acumular área; Δe lo resta contra el error anterior."}]},{"id":"Iprev","symbol":"Iₖ₋₁","name":"Integral acumulada","value":"+12.000 %","group":"signal","color":"#8fa9ff","kind":"estado","event":"en uso","origin":null,"consumers":["Ik"],"source":true,"simple":"La memoria del integrador antes de este ciclo.","equation":"Iₖ₋₁ = +12.000 %","technical":"Estado persistente que sobrevive de una interrupción a la siguiente.","raw":{"nombre":"I_prev","valor_pct":12.0,"unidad":"%"},"inside":[]},{"id":"eprev","symbol":"eₖ₋₁","name":"Error anterior","value":"+0.046 rad","group":"signal","color":"#8fa9ff","kind":"estado","event":"en uso","origin":null,"consumers":["dek"],"source":true,"simple":"El error guardado del ciclo anterior para calcular la derivada.","equation":"eₖ₋₁ = +0.046 rad","technical":"Último error almacenado; se actualiza al terminar el ciclo.","raw":{"nombre":"e_prev","valor_rad":0.046,"unidad":"rad"},"inside":[]},{"id":"P","symbol":"Pₖ","name":"Término proporcional","value":"+21.840 %","group":"signal","color":"#4ed8ff","kind":"calculado","event":"creada","origin":"Pk","consumers":["sum"],"simple":"La parte de la orden que reacciona al tamaño del error actual.","equation":"Pₖ = Kₚ·eₖ = +21.840 %","technical":"Producto de la ganancia proporcional y el error presente.","raw":{"nombre":"P_k","valor_pct":21.84,"unidad":"%"},"inside":[{"title":"Aporte","text":"420·0.052 = 21.840 %."}]},{"id":"I","symbol":"Iₖ","name":"Término integral","value":"+12.468 %","group":"signal","color":"#b69cff","kind":"calculado","event":"actualizada","origin":"Ik","consumers":["sum"],"simple":"La parte de la orden que acumula error a lo largo del tiempo.","equation":"Iₖ = sat(12.000 + 0.468, ±35) = +12.468 %","technical":"Suma el área nueva Kᵢ·eₖ·Δt al acumulado Iₖ₋₁ y aplica el límite anti-windup.","raw":{"nombre":"I_k","valor_pct":12.468,"I_prev":12.0,"delta":0.468},"inside":[{"title":"Actualización","text":"12.000 % anteriores + 0.468 % nuevos = 12.468 %."}]},{"id":"de","symbol":"Δeₖ","name":"Cambio del error","value":"+0.006 rad","group":"signal","color":"#ffc65c","kind":"calculado","event":"creada","origin":"dek","consumers":["Dk"],"simple":"Cuánto aumentó el error desde la muestra anterior.","equation":"Δeₖ = eₖ − eₖ₋₁ = +0.006 rad","technical":"Diferencia finita del error entre dos muestras consecutivas.","raw":{"nombre":"delta_e_k","valor_rad":0.005999999999999998,"unidad":"rad"},"inside":[]},{"id":"D","symbol":"Dₖ","name":"Término derivativo","value":"+8.400 %","group":"signal","color":"#ff9a76","kind":"calculado","event":"creada","origin":"Dk","consumers":["sum"],"simple":"La parte de la orden que responde a la velocidad de cambio del error.","equation":"Dₖ = K_d·(Δeₖ/Δt) = 14·0.6 = +8.400 %","technical":"Estima la pendiente del error y la escala por la ganancia derivativa.","raw":{"nombre":"D_k","valor_pct":8.399999999999999,"unidad":"%"},"inside":[{"title":"Dos pasos","text":"Primero Δe/Δt = 0.006/0.010 = 0.6 rad/s; después se multiplica por K_d = 14."}]},{"id":"u_raw","symbol":"u_raw","name":"Orden de control","value":"+42.708 %","group":"signal","color":"#c9f56b","kind":"calculado","event":"creada","origin":"sum","consumers":[],"simple":"El resultado final del PID sin saturar: la suma de los tres aportes.","equation":"u_raw = 21.840 + 12.468 + 8.400 = +42.708 %","technical":"Salida que pasa al bloque de saturación del lazo principal.","raw":{"nombre":"u_raw","valor_pct":42.708,"unidad":"%"},"inside":[{"title":"Siguiente parada","text":"Vuelve al bloque de límite del grafo del lazo para convertirse en u_sat."}]},{"id":"Kp","symbol":"Kₚ","name":"Ganancia proporcional","value":"420 %/rad","group":"param","color":"#ffc65c","kind":"constante","event":"fija","origin":"Kp","consumers":["Pk"],"simple":"El valor de Y que multiplica al error para formar P.","equation":"Kₚ = 420 %/rad","technical":"Parámetro de sintonía visible como nodo.","raw":{"nombre":"Kp","valor":420.0,"unidad":"%/rad"},"inside":[],"source":true},{"id":"Ki","symbol":"Kᵢ","name":"Ganancia integral","value":"900 %/(rad·s)","group":"param","color":"#ffc65c","kind":"constante","event":"fija","origin":"Ki","consumers":["Ik"],"simple":"Escala el área de error que acumula el integrador.","equation":"Kᵢ = 900 %/(rad·s)","technical":"Cada ciclo aporta Kᵢ·eₖ·Δt = +0.468 %.","raw":{"nombre":"Ki","valor":900.0,"unidad":"%/(rad*s)"},"inside":[],"source":true},{"id":"Kd","symbol":"K_d","name":"Ganancia derivativa","value":"14 %·s/rad","group":"param","color":"#ffc65c","kind":"constante","event":"fija","origin":"Kd","consumers":["Dk"],"simple":"Convierte la pendiente del error en un aporte de orden.","equation":"K_d = 14 %·s/rad","technical":"Dₖ = 14·0.6 = +8.400 %.","raw":{"nombre":"Kd","valor":14.0,"unidad":"%*s/rad"},"inside":[],"source":true},{"id":"dt","symbol":"Δt","name":"Periodo de muestreo","value":"0.010 s","group":"param","color":"#ffc65c","kind":"constante","event":"fija","origin":"dt","consumers":["Ik","Dk"],"simple":"El mismo reloj se usa para integrar (multiplicar) y derivar (dividir).","equation":"Δt = 0.010 s","technical":"Un único parámetro consumido por dos operaciones; por eso salen dos electrones con Δt.","raw":{"nombre":"dt","valor":0.01,"unidad":"s"},"inside":[],"source":true},{"id":"Imax","symbol":"I_max","name":"Límite anti-windup","value":"±35 %","group":"param","color":"#ffc65c","kind":"constante","event":"fija","origin":null,"consumers":["Ik"],"simple":"El máximo que el acumulador integral puede guardar, positivo o negativo.","equation":"I_max = 35 %","technical":"Techo interno que evita que Iₖ crezca ilimitadamente cuando el actuador está saturado.","raw":{"nombre":"I_max","valor_pct":35.0,"unidad":"%"},"inside":[],"source":true}],"default_select":{"type":"electron","id":"E-004"},"focus_time":0.34,"rail_title":"Símbolos en juego","rail_hint":"Variables moradas = estado; azul = constantes del modelo.","about":"Los términos P, I y D se calculan en paralelo desde el mismo error. La suma solo puede emitir su resultado cuando han llegado los tres aportes.","electrones":14},"arranque":{"id":"arranque","index":"03","tab":"Arranque seguro","title":"Permiso para controlar","summary":"Un diagrama de decisión: primero energía, luego postura, después calibración. Solo al final se habilita el PID.","note":"Traza registrada · rama feliz · los caminos «No» son alternativas","width":860,"height":540,"nodes":[{"id":"inicio","kind":"terminal","tag":"INICIO","title":"Arranque","color":"#4ed8ff","x":24,"y":92,"w":110,"h":56,"formula":"t = 0","simple":"Aquí comienza la secuencia: el robot está energizado pero todavía no ha habilitado los motores.","equation":"estado ← INICIO","technical":"Disparador de la rutina de puesta en marcha. Antes de controlar necesita medir condiciones y calibrar sensores; el lazo PID permanece deshabilitado.","inputs":["encendido / reset"],"outputs":["orden INICIAR"],"assigns":[],"inside":[{"title":"Nivel de supervisor","text":"Este grafo no calcula el PID: decide si existen condiciones seguras para que el lazo pueda ejecutarse."}]},{"id":"leer_estado","kind":"sensor","tag":"ADQUIERE · ASIGNA 2","title":"Leer batería e IMU","color":"#4ed8ff","x":158,"y":64,"w":190,"h":112,"formula":"V_bat ← k_adc·n_adc\nθ₀ ← atan2(aᵧ, a_z)","simple":"Toma dos fotografías antes de moverse: cuánta energía queda y cuánto se inclina el robot.","equation":"V_bat = k_adc·n_adc = +12.40 V\nθ₀ = atan2(aᵧ, a_z) = +0.052 rad","technical":"Lee el ADC de la batería y aplica la escala del divisor resistivo. En paralelo obtiene una primera inclinación del acelerómetro. Crea las variables V_bat y θ₀; todavía no usa el filtro completo ni la calibración fina del giróscopo.","inputs":["ADC de batería","acelerómetro en reposo"],"outputs":["V_bat = +12.40 V","θ₀ = +0.052 rad"],"assigns":["v_bat","theta_init"],"inside":[{"title":"Energía","text":"El ADC entrega un entero proporcional a la tensión del divisor. La constante k_adc convierte cuentas en voltios. 12.40 V queda por encima del mínimo de 10.8 V."},{"title":"Postura inicial","text":"atan2(aᵧ, a_z) estima el ángulo con la gravedad. Es suficiente para una guarda de arranque; luego el lazo usará la fusión con giróscopo."}]},{"id":"guard_v","kind":"decision","tag":"¿SE CUMPLE?","title":"¿Batería suficiente?","formula":"V_bat ≥ 10.8 V","color":"#ffc65c","x":388,"y":56,"w":184,"h":128,"simple":"Pregunta si la batería tiene energía suficiente para empezar. Si no, los motores no deben recibir orden alguna.","equation":"V_bat = +12.40 V ≥ V_min = 10.8 V → verdadero","technical":"Guarda de energía. El umbral V_min = 10.8 V protege frente a caídas de tensión que harían impredecible el puente H. En esta muestra la condición es verdadera y el flujo sigue hacia la siguiente comprobación; la rama «No» es una alternativa no ejecutada en la traza.","inputs":["V_bat = +12.40 V","V_min = 10.8 V"],"outputs":["Sí: guarda verdadera","No: batería baja (no tomada)"],"assigns":[],"inside":[{"title":"Qué significa «no»","text":"No es un error del programa: es una condición de seguridad. La rama de falla lleva al terminal de batería baja y deja los motores apagados."}]},{"id":"guard_t","kind":"decision","tag":"¿SE CUMPLE?","title":"¿Cerca de vertical?","formula":"|θ₀| ≤ 0.35 rad","color":"#ffc65c","x":614,"y":56,"w":184,"h":128,"simple":"Comprueba que el robot no esté demasiado inclinado antes de encender el control. Si está caído o muy ladeado, no es momento de habilitar el PID.","equation":"|θ₀| = |+0.052 rad| ≤ 0.35 rad → verdadero","technical":"Guarda de postura inicial. El límite angular es 0.35 rad ≈ 20°. Solo si la inclinación medida está dentro de ese intervalo se permite continuar. En la traza registrada la condición es verdadera. La rama «No» conduce a un paro seguro alternativo.","inputs":["θ₀ = +0.052 rad","θ_max = 0.35 rad"],"outputs":["Sí: guarda verdadera","No: fuera de rango (no tomada)"],"assigns":[],"inside":[{"title":"Por qué antes de calibrar","text":"Primero se descarta una postura claramente insegura. La calibración fina del sesgo del giróscopo se hace inmediatamente después, suponiendo que el robot está quieto y cerca de la vertical."}]},{"id":"calibrar","kind":"assign","tag":"CALIBRA · ASIGNA","title":"Calibrar IMU","color":"#b69cff","x":616,"y":240,"w":186,"h":110,"formula":"β ← −media(ω_reposo)","simple":"Mide el pequeño error fijo del giróscopo cuando el robot está quieto y calcula cuánto restar después.","equation":"β = −(1/N) Σᵢ₌₀ᴺ⁻¹ ω_reposo,i , N = 120\nβ = −0.012 rad/s","technical":"Toma 120 muestras consecutivas del giróscopo en reposo. El promedio estima el sesgo de offset y se guarda con signo negativo para compensarlo en cada lectura futura. Es una calibración de cero, no una sintonización de ganancias PID. Requiere que el robot esté inmóvil; el prototipo asume esa condición.","inputs":["120 muestras de ω en reposo"],"outputs":["β = −0.012 rad/s"],"assigns":["beta"],"inside":[{"title":"Por qué promediar","text":"El ruido blanco tiende a cancelarse en la media, mientras que el offset constante permanece. El promedio de esas muestras es una buena estimación del sesgo."},{"title":"Cómo se usa luego","text":"Cada giro se corrige como ω_corregido = ω_medido − β. En este ejemplo β es negativo, así que restarlo suma +0.012 rad/s a la lectura."}]},{"id":"habilitar","kind":"controller","tag":"HABILITA · ASIGNA","title":"Habilitar PID","color":"#c9f56b","x":622,"y":405,"w":174,"h":104,"formula":"on ← 1 ; I ← 0","simple":"Con batería y postura aprobadas, enciende el lazo y limpia la memoria del integrador para empezar desde cero.","equation":"habilitado ← verdadero\nIₖ₋₁ ← 0 %","technical":"Última acción del supervisor. Pone habilitado = verdadero y reinicia el acumulador integral para que no herede windup de una ejecución anterior. Desde aquí el temporizador puede llamar al PID cada 10 ms. La variable de estado creada es habilitado; el reinicio de I es parte de la puesta a cero.","inputs":["guardas aprobadas","β = −0.012 rad/s"],"outputs":["habilitado = verdadero","Iₖ₋₁ = 0 %"],"assigns":["habilitado"],"inside":[{"title":"Por qué reiniciar I","text":"Si el robot estuvo caído o hubo un paro previo, el integrador podría guardar un valor viejo. Arrancar con I = 0 evita un empujón inesperado."},{"title":"Qué ocurre después","text":"El lazo del grafo 01 toma el control: lee el IMU calibrado, calcula el error y ejecuta el PID. Este supervisor ilustra la habilitación, no reemplaza las protecciones de tiempo real del firmware."}]},{"id":"falla_bat","kind":"terminal","tag":"PARO · RAMA NO","title":"Batería baja","formula":"motores OFF","color":"#ff7185","x":162,"y":337,"w":184,"h":68,"simple":"Si la batería no alcanza, la secuencia se detiene aquí y los motores permanecen apagados.","equation":"V_bat < 10.8 V ⇒ PWM = 0 %, habilitado = falso","technical":"Rama alternativa de la guarda de energía. No se ejecutó en la traza mostrada porque la batería estaba en 12.40 V. En un sistema real correspondería señalizar la falla y exigir recarga antes de reintentar.","inputs":["No desde ¿Batería suficiente?"],"outputs":["paro seguro"],"assigns":[],"dormant":true,"inside":[{"title":"Por qué existe","text":"Un motor con tensión insuficiente puede quedar a medio conmutar y calentar el puente H. Es mejor negar la orden que intentar controlar sin energía garantizada."}]},{"id":"falla_tilt","kind":"terminal","tag":"PARO · RAMA NO","title":"Fuera de rango","formula":"motores OFF","color":"#ff7185","x":392,"y":337,"w":184,"h":68,"simple":"Si el robot está demasiado inclinado al arrancar, no se habilita el PID: primero hay que colocarlo cerca de la vertical.","equation":"|θ₀| > 0.35 rad ⇒ PWM = 0 %, habilitado = falso","technical":"Rama alternativa de la guarda de postura. No se ejecutó en la traza mostrada porque |θ₀| = 0.052 rad. El PID no debe intentar recuperar un robot tendido desde una postura arbitraria sin una estrategia específica.","inputs":["No desde ¿Cerca de vertical?"],"outputs":["paro seguro"],"assigns":[],"dormant":true,"inside":[{"title":"Diferencia con el lazo","text":"El PID corrige pequeños errores mientras el robot está de pie. Esta guarda impide que el controlador reciba una condición inicial para la que no fue diseñado."}]}],"edges":[{"from":"inicio","to":"leer_estado","color":"#4ed8ff","duration":0.62,"payload":{"symbol":"orden","value":"INICIAR","kind":"disparo de control","meaning":"La orden que pone en marcha la secuencia de arranque; todavía no alimenta a los motores.","equation":"on_inicio()","short":"INICIAR","raw":{"simbolo":"orden","valor":"INICIAR","tipo":"evento"}},"label":"INICIAR","via":[],"from_port":[134,120],"to_port":[158,120],"executed":true,"id":"E-001"},{"from":"leer_estado","to":"guard_v","color":"#4ed8ff","duration":0.55,"payload":{"symbol":"V_bat","value":"+12.40 V","kind":"tensión estimada · coma flotante","meaning":"Tensión de la batería calculada a partir de la lectura del ADC y del divisor resistivo.","equation":"V_bat = k_adc·n_adc","short":"V_bat","raw":{"simbolo":"V_bat","valor_v":12.4,"unidad":"V","umbral_min_v":10.8,"k":184}},"label":"V_bat","via":[],"from_port":[348,120],"to_port":[388,120],"executed":true,"id":"E-002"},{"from":"guard_v","to":"guard_t","color":"#c9f56b","duration":0.56,"payload":{"symbol":"apto_v","value":"verdadero","kind":"guarda booleana","meaning":"La comparación de tensión fue verdadera: la energía alcanza para continuar.","equation":"V_bat ≥ 10.8 V","short":"Sí · batería OK","raw":{"simbolo":"apto_v","valor":true,"condicion":"V_bat >= 10.8 V","medido_v":12.4}},"label":"Sí · batería OK","via":[],"from_port":[572,120],"to_port":[614,120],"executed":true,"id":"E-003"},{"from":"guard_t","to":"calibrar","color":"#c9f56b","duration":0.62,"payload":{"symbol":"apto_θ","value":"verdadero","kind":"guarda booleana","meaning":"El robot está lo bastante cerca de la vertical para habilitar el lazo.","equation":"|θ₀| ≤ 0.35 rad","short":"Sí · θ OK","raw":{"simbolo":"apto_theta","valor":true,"condicion":"abs(theta0) <= 0.35 rad","medido_rad":0.052}},"label":"Sí · θ OK","via":[],"from_port":[706,184],"to_port":[706,240],"executed":true,"id":"E-004"},{"from":"calibrar","to":"habilitar","color":"#b69cff","duration":0.62,"payload":{"symbol":"β","value":"-0.012 rad/s","kind":"sesgo compensado · coma flotante","meaning":"Corrección de la lectura del giróscopo obtenida durante el reposo; se restará en cada medición.","equation":"β ← −mean(ω_reposo[0…119])","short":"β","raw":{"simbolo":"beta","valor_rad_s":-0.012,"unidad":"rad/s","muestras_promediadas":120}},"label":"β","via":[],"from_port":[709,350],"to_port":[709,405],"executed":true,"id":"E-005"},{"from":"guard_v","to":"falla_bat","color":"#ff7185","duration":0.55,"payload":{"symbol":"falla","value":"V_bat < 10.8 V","kind":"rama no ejecutada","meaning":"Alternativa de seguridad que no se tomó en esta muestra.","equation":"","short":"No","raw":{"condicion":"V_bat < 10.8 V","observado_v":12.4}},"label":"No","via":[[480,210],[254,210]],"from_port":[480,184],"to_port":[254,337],"executed":false,"alternative":true},{"from":"guard_t","to":"falla_tilt","color":"#ff7185","duration":0.55,"payload":{"symbol":"falla","value":"|θ₀| > 0.35 rad","kind":"rama no ejecutada","meaning":"Alternativa de seguridad que no se tomó en esta muestra.","equation":"","short":"No","raw":{"condicion":"abs(theta0) > 0.35 rad","observado_rad":0.052}},"label":"No","via":[[664,228],[484,228]],"from_port":[664,156],"to_port":[484,337],"executed":false,"alternative":true}],"variables":[{"id":"v_bat","symbol":"V_bat","name":"Tensión de batería","value":"+12.40 V","group":"signal","color":"#4ed8ff","kind":"medido","event":"creada","origin":"leer_estado","consumers":["guard_v"],"simple":"La energía disponible medida en voltios, calculada desde el ADC.","equation":"V_bat = +12.40 V","technical":"Tensión estimada de la batería. La guarda la compara con V_min = 10.8 V.","raw":{"nombre":"V_bat","valor_v":12.4,"unidad":"V","k":184},"inside":[{"title":"No es el PWM","text":"Es una tensión de alimentación; se mide para decidir si es seguro arrancar, no para modular la potencia del motor."}]},{"id":"theta_init","symbol":"θ₀","name":"Inclinación inicial","value":"+0.052 rad","group":"signal","color":"#4ed8ff","kind":"medido","event":"creada","origin":"leer_estado","consumers":["guard_t"],"simple":"Cuánto se inclina el robot justo antes de arrancar, medido con el acelerómetro.","equation":"θ₀ = +0.052 rad ≈ +2.98°","technical":"Primera estimación angular obtenida con atan2(aᵧ,a_z). Sirve para la guarda de postura; el control en marcha usará el filtro con giróscopo.","raw":{"nombre":"theta_0","valor_rad":0.052,"unidad":"rad"},"inside":[{"title":"Solo para decidir","text":"θ₀ no se usa como error de control en este diagrama; solo responde si el robot está cerca de la vertical."}]},{"id":"beta","symbol":"β","name":"Sesgo del giróscopo","value":"-0.012 rad/s","group":"signal","color":"#b69cff","kind":"calibrado","event":"creada","origin":"calibrar","consumers":["habilitar"],"simple":"El pequeño error fijo del giróscopo en reposo, guardado para compensarlo.","equation":"β = −mean(ω_reposo[0…119]) = −0.012 rad/s","technical":"Estimación del offset a partir de 120 muestras inmóviles. Se almacena con signo negativo para restarlo de las lecturas futuras.","raw":{"nombre":"beta","valor_rad_s":-0.012,"unidad":"rad/s","N":120},"inside":[{"title":"Señal lenta","text":"El sesgo cambia con temperatura y envejecimiento; por eso conviene recalibrar en reposo al arrancar."}]},{"id":"habilitado","symbol":"on","name":"Lazo habilitado","value":"verdadero","group":"signal","color":"#c9f56b","kind":"estado","event":"creada","origin":"habilitar","consumers":[],"simple":"Marca que el arranque terminó bien y el PID puede gobernar los motores.","equation":"habilitado = verdadero ; Iₖ₋₁ = 0 %","technical":"Bandera booleana de habilitación del lazo. Su puesta a verdadero reinicia además el integrador a cero para evitar windup heredado.","raw":{"nombre":"habilitado","valor":true,"tipo":"bool","I_prev_pct":0},"inside":[{"title":"Fin de la secuencia","text":"Con la bandera activa, el temporizador de 10 ms puede invocar el ciclo PID del grafo 01."}]},{"id":"vmin","symbol":"V_min","name":"Tensión mínima","value":"10.8 V","group":"param","color":"#ffc65c","kind":"constante","event":"fija","origin":null,"consumers":["guard_v"],"simple":"El mínimo de batería que se exige para arrancar.","equation":"V_min = 10.8 V","technical":"Umbral de la guarda de energía. V_bat = 12.40 V lo supera.","raw":{"nombre":"V_min","valor_v":10.8,"unidad":"V"},"inside":[],"source":true},{"id":"tmax","symbol":"θ_max","name":"Inclinación máxima de arranque","value":"0.35 rad","group":"param","color":"#ffc65c","kind":"constante","event":"fija","origin":null,"consumers":["guard_t"],"simple":"Cuánto puede inclinarse el robot antes de considerar inseguro habilitar el PID.","equation":"θ_max = 0.35 rad ≈ 20.05°","technical":"Umbral de la guarda de postura. |θ₀| = 0.052 rad está dentro del intervalo permitido.","raw":{"nombre":"theta_max","valor_rad":0.35,"unidad":"rad"},"inside":[],"source":true},{"id":"ncal","symbol":"N","name":"Muestras de calibración","value":"120","group":"param","color":"#ffc65c","kind":"constante","event":"fija","origin":null,"consumers":["calibrar"],"simple":"Cuántas lecturas quietas se promedian para estimar el sesgo del giróscopo.","equation":"N = 120 muestras","technical":"Ventana de promedio durante la calibración de cero. No cambia la dinámica del PID.","raw":{"nombre":"N","valor":120,"unidad":"muestras"},"inside":[],"source":true}],"default_select":{"type":"electron","id":"E-005"},"focus_time":2.5,"rail_title":"Variables y guardas","rail_hint":"Las ramas rojas no se recorrieron en esta grabación.","about":"Forma de decisión: el rombo pregunta, las ramas «Sí» continúan la puesta en marcha y las ramas «No» llevarían a un paro seguro.","electrones":5}}}</script>
+  <script>(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+  const DATOS = JSON.parse($("lab-data").textContent);
+  const EPS = 1e-7;
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const svgEl = (tag, attrs = {}, text = null) => {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    if (text !== null) n.textContent = text;
+    return n;
+  };
+
+  // Las mismas 17 siluetas redondeadas de MagataGraph: cada electrón tiene forma propia.
+  const FORMAS = [
+    { nombre: "Círculo", tipo: "circulo" },
+    { nombre: "Cuadrado redondeado", lados: 4, giro: 45, esquina: 1.75 },
+    { nombre: "Hexágono redondeado", lados: 6, giro: 0, esquina: 1.55 },
+    { nombre: "Estrella de cinco puntas", lados: 5, estrella: 0.46, giro: 0, esquina: 1.05 },
+    { nombre: "Rombo redondeado", lados: 4, giro: 0, esquina: 1.8 },
+    { nombre: "Triángulo redondeado", lados: 3, giro: 0, esquina: 1.75 },
+    { nombre: "Pentágono redondeado", lados: 5, giro: 0, esquina: 1.65 },
+    { nombre: "Heptágono redondeado", lados: 7, giro: 0, esquina: 1.55 },
+    { nombre: "Octágono redondeado", lados: 8, giro: 22.5, esquina: 1.5 },
+    { nombre: "Estrella de cuatro puntas", lados: 4, estrella: 0.34, giro: 0, esquina: 0.95 },
+    { nombre: "Estrella de seis puntas", lados: 6, estrella: 0.48, giro: 0, esquina: 0.95 },
+    { nombre: "Estrella de siete puntas", lados: 7, estrella: 0.5, giro: 0, esquina: 0.9 },
+    { nombre: "Estrella de ocho puntas", lados: 8, estrella: 0.46, giro: 0, esquina: 0.9 },
+    { nombre: "Estrella ahuecada de cuatro puntas", lados: 4, estrella: 0.2, giro: 0, esquina: 0.78 },
+    { nombre: "Estrella ahuecada de cinco puntas", lados: 5, estrella: 0.27, giro: 0, esquina: 0.82 },
+    { nombre: "Estrella ahuecada de seis puntas", lados: 6, estrella: 0.32, giro: 0, esquina: 0.8 },
+    { nombre: "Estrella ahuecada de ocho puntas", lados: 8, estrella: 0.34, giro: 0, esquina: 0.78 },
+  ];
+  function formaPara(indice) {
+    const base = FORMAS[indice % FORMAS.length];
+    const vuelta = Math.floor(indice / FORMAS.length);
+    if (!vuelta) return { ...base };
+    if (base.tipo === "circulo") return { ...base, tipo: "ovalo", nombre: `Óvalo redondeado · variante ${vuelta}`, ratio: 0.76 - 0.05 * (vuelta % 4) };
+    return { ...base, nombre: `${base.nombre} · variante ${vuelta}`, giro: (base.giro || 0) + vuelta * 19, estrella: base.estrella ? clamp(base.estrella - vuelta * 0.025, 0.18, 0.55) : base.estrella, esquina: base.esquina * (vuelta % 2 ? 0.86 : 1) };
+  }
+  function rutaRedondeada(puntos, radioEsquina) {
+    const n = puntos.length, entradas = [], salidas = [], f = (v) => v.toFixed(2);
+    for (let i = 0; i < n; i++) {
+      const a = puntos[(i - 1 + n) % n], c = puntos[i], s = puntos[(i + 1) % n];
+      const dxA = a[0] - c[0], dyA = a[1] - c[1], dxS = s[0] - c[0], dyS = s[1] - c[1];
+      const lA = Math.hypot(dxA, dyA), lS = Math.hypot(dxS, dyS);
+      const r = Math.min(radioEsquina, lA * 0.42, lS * 0.42);
+      entradas.push([c[0] + dxA * r / lA, c[1] + dyA * r / lA]);
+      salidas.push([c[0] + dxS * r / lS, c[1] + dyS * r / lS]);
+    }
+    let d = `M ${f(entradas[0][0])} ${f(entradas[0][1])}`;
+    for (let i = 0; i < n; i++) {
+      if (i > 0) d += ` L ${f(entradas[i][0])} ${f(entradas[i][1])}`;
+      d += ` Q ${f(puntos[i][0])} ${f(puntos[i][1])} ${f(salidas[i][0])} ${f(salidas[i][1])}`;
+    }
+    return d + " Z";
+  }
+  function iconoForma(indice, radio, color, conOrbita = false) {
+    const forma = formaPara(indice);
+    const svg = svgEl("svg", { viewBox: "-15 -15 30 30", "aria-hidden": "true", "data-forma": forma.nombre });
+    let nodo;
+    if (forma.tipo === "circulo") nodo = svgEl("circle", { r: radio.toFixed(2) });
+    else if (forma.tipo === "ovalo") nodo = svgEl("ellipse", { rx: radio.toFixed(2), ry: (radio * forma.ratio).toFixed(2) });
+    else {
+      const lados = forma.estrella ? forma.lados * 2 : forma.lados;
+      const inicio = (forma.giro || 0) * Math.PI / 180 - Math.PI / 2, pts = [];
+      for (let i = 0; i < lados; i++) {
+        const r = forma.estrella && i % 2 ? radio * forma.estrella : radio;
+        const a = inicio + i * Math.PI * 2 / lados;
+        pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+      }
+      nodo = svgEl("path", { d: rutaRedondeada(pts, forma.esquina) });
+    }
+    nodo.setAttribute("class", "forma-electron");
+    nodo.setAttribute("fill", color);
+    if (conOrbita) {
+      const orbita = svgEl("circle", { class: "token-orbit", r: "12.4", fill: "none", stroke: color, "stroke-width": "1.15", "stroke-dasharray": "2.4 3.1", "stroke-linecap": "round" });
+      svg.append(orbita);
+    }
+    svg.append(nodo);
+    return svg;
+  }
+
+  // Copia ligera para el inspector: conserva el color original del cable aunque la interfaz oscurezca el fondo.
+  function hexToRgba(hex, alpha) {
+    const h = hex.replace("#", ""), n = parseInt(h, 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+  }
+
+  const state = {
+    graph: null, t: 0, playing: true, speed: 1, selected: null, lastTick: performance.now(),
+    view: { scale: 1, fit: 1, tx: 0, ty: 0 },
+  };
+
+  function incomingExecuted(g, id) { return g.edges.filter((e) => e.executed && e.to === id && !e.feedback); }
+  function prepararGrafo(g) {
+    g._byId = Object.fromEntries(g.nodes.map((n) => [n.id, n]));
+    g._edges = g.edges.filter((e) => e.executed);
+    g._variables = Object.fromEntries(g.variables.map((v) => [v.id, v]));
+    g._edges.forEach((e, i) => { e._indice = i; });
+    g.nodes.forEach((n) => { n._ready = null; n._started = false; });
+    // El IMU es la frontera del ciclo: su lectura pertenece al ciclo actual, no espera al retorno ilustrativo.
+    const roots = new Set(g.nodes.filter((n) => incomingExecuted(g, n.id).length === 0).map((n) => n.id));
+    if (g.id === "lazo") roots.add("imu");
+    for (const id of roots) g._byId[id]._ready = 0;
+    let changed = true, guard = 0;
+    while (changed && guard++ < 100) {
+      changed = false;
+      for (const e of g._edges) {
+        const src = g._byId[e.from];
+        if (src._ready !== null && !e._timed) {
+          e.start = src._ready;
+          e.end = e.start + e.duration;
+          e._timed = true;
+          changed = true;
+          if (!e.feedback) {
+            const dst = g._byId[e.to];
+            if (dst._ready === null) {
+              const inc = incomingExecuted(g, e.to);
+              if (inc.every((x) => x._timed)) {
+                dst._ready = Math.max(...inc.map((x) => x.end));
+                changed = true;
+              }
+            }
+          }
+        }
+      }
+    }
+    const pendingEdges = g._edges.filter((e) => !e._timed);
+    if (pendingEdges.length) throw new Error("No se pudo programar la traza: " + pendingEdges.map((e) => e.id).join(","));
+    g.nodes.forEach((n) => {
+      if (n._ready === null) throw new Error(`Nodo sin tiempo de cálculo: ${n.id}`);
+      const outs = g._edges.filter((e) => e.from === n.id);
+      n._finish = outs.length ? Math.max(...outs.map((e) => e.end)) : n._ready + 0.38;
+      n._source = roots.has(n.id);
+    });
+    g._total = Math.max(...g._edges.map((e) => e.end), ...g.nodes.map((n) => n._finish));
+    for (const v of g.variables) {
+      if (v.group === "param" || v.source || !v.origin) v._availableAt = 0;
+      else {
+        const producer = g._byId[v.origin];
+        v._availableAt = producer ? producer._ready : 0;
+      }
+    }
+    g._shape = {};
+    g._edges.forEach((e, i) => { g._shape[e.id] = { indice: i, forma: formaPara(i).nombre }; });
+    return g;
+  }
+  Object.values(DATOS.grafos).forEach(prepararGrafo);
+
+  function midpoint(points) {
+    // Para etiquetas: punto medio por longitud de segmentos (suficiente y estable para cables ortogonales).
+    let total = 0;
+    for (let i = 1; i < points.length; i++) total += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+    let half = total / 2;
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (half <= len || i === points.length - 1) { const t = len ? clamp(half / len) : 0; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+      half -= len;
+    }
+    return points[0];
+  }
+  function rutaOrtogonal(puntos, radio = 10) {
+    const pts = [];
+    for (const p of puntos) if (!pts.length || Math.hypot(p[0] - pts.at(-1)[0], p[1] - pts.at(-1)[1]) > 0.01) pts.push(p);
+    const f = (v) => v.toFixed(2);
+    if (pts.length < 2) return "";
+    let d = `M ${f(pts[0][0])} ${f(pts[0][1])}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const prev = pts[i - 1], c = pts[i], next = pts[i + 1];
+      const l1 = Math.hypot(c[0] - prev[0], c[1] - prev[1]), l2 = Math.hypot(next[0] - c[0], next[1] - c[1]);
+      const r = Math.min(radio, l1 * 0.42, l2 * 0.42);
+      if (r < 0.2) { d += ` L ${f(c[0])} ${f(c[1])}`; continue; }
+      const inx = c[0] - (c[0] - prev[0]) / l1 * r, iny = c[1] - (c[1] - prev[1]) / l1 * r;
+      const outx = c[0] + (next[0] - c[0]) / l2 * r, outy = c[1] + (next[1] - c[1]) / l2 * r;
+      d += ` L ${f(inx)} ${f(iny)} Q ${f(c[0])} ${f(c[1])} ${f(outx)} ${f(outy)}`;
+    }
+    const z = pts.at(-1);
+    return d + ` L ${f(z[0])} ${f(z[1])}`;
+  }
+  function extremos(e, g) {
+    const a = g._byId[e.from], b = g._byId[e.to];
+    let start = e.from_port, end = e.to_port;
+    if (!start) {
+      if (e.via && e.via.length) {
+        const nxt = e.via[0], dx = nxt[0] - (a.x + a.w / 2), dy = nxt[1] - (a.y + a.h / 2);
+        if (nxt[0] >= a.x + 4 && nxt[0] <= a.x + a.w - 4 && Math.abs(dy) >= Math.abs(dx)) start = [a.x + a.w / 2, dy >= 0 ? a.y + a.h : a.y];
+        else start = [dx >= 0 ? a.x + a.w : a.x, a.y + a.h / 2];
+      } else if (b.x >= a.x + a.w - 2) start = [a.x + a.w, a.y + a.h / 2];
+      else if (a.x >= b.x + b.w - 2) start = [a.x, a.y + a.h / 2];
+      else if (b.y >= a.y + a.h * 0.5) start = [a.x + a.w / 2, a.y + a.h];
+      else start = [a.x + a.w / 2, a.y];
+    }
+    if (!end) {
+      if (a.x >= b.x + b.w - 2) end = [b.x + b.w, b.y + b.h / 2];
+      else if (b.x >= a.x + a.w - 2) end = [b.x, b.y + b.h / 2];
+      else {
+        const vertical = e.via && e.via.length ? (() => { const nxt = e.via[0]; return nxt[0] >= a.x + 4 && nxt[0] <= a.x + a.w - 4 && Math.abs(nxt[1] - (a.y + a.h / 2)) >= Math.abs(nxt[0] - (a.x + a.w / 2)); })() : true;
+        if (vertical) end = [clamp((start || [a.x + a.w / 2])[0], b.x + 12, b.x + b.w - 12), start && Math.abs(start[1] - a.y) <= 1 ? b.y + b.h : b.y];
+        else end = [b.x + (start && start[0] <= a.x + 1 ? 0 : b.w), b.y + b.h / 2];
+      }
+    }
+    const pts = [start, ...(e.via || []), end];
+    return { pts, d: rutaOrtogonal(pts) };
+  }
+
+  function construirEscena(g) {
+    const labels = $("labels"), nodes = $("nodes"), tokens = $("tokens"), chips = $("packet-rail"), svg = $("wires");
+    labels.innerHTML = ""; nodes.innerHTML = ""; tokens.innerHTML = ""; chips.innerHTML = ""; svg.innerHTML = "";
+    $("graph-title").textContent = g.title;
+    $("graph-summary").textContent = g.summary;
+    $("graph-note").textContent = g.note;
+    $("rail-title").textContent = g.rail_title;
+    $("rail-hint").textContent = g.rail_hint;
+    $("world").style.width = g.width + "px";
+    $("world").style.height = g.height + "px";
+    svg.setAttribute("viewBox", `0 0 ${g.width} ${g.height}`);
+    svg.setAttribute("width", g.width); svg.setAttribute("height", g.height);
+    const defs = svgEl("defs"); svg.append(defs);
+    g.edges.forEach((e, i) => {
+      const { pts, d } = extremos(e, g);
+      e._pts = pts;
+      const id = `arrow-${g.id}-${i}`;
+      const marker = svgEl("marker", { id, viewBox: "0 0 10 10", refX: "8.7", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto", markerUnits: "userSpaceOnUse" });
+      marker.append(svgEl("path", { d: "M 0 0.8 L 9.2 5 L 0 9.2 Z", fill: e.color }));
+      defs.append(marker);
+      const attrs = { d, stroke: e.color, "marker-end": `url(#${id})` };
+      const base = svgEl("path", { ...attrs, class: "wire wire-base" + (e.executed ? "" : " alternate") });
+      svg.append(base);
+      e._base = base;
+      if (e.executed) {
+        const flow = svgEl("path", { ...attrs, class: "wire wire-flow" });
+        svg.append(flow);
+        e._flow = flow;
+      }
+      const p = midpoint(pts);
+      const label = document.createElement("span");
+      label.className = "wire-label" + (e.executed ? "" : " alternate");
+      label.style.setProperty("--c", e.color);
+      label.style.left = p[0] + "px"; label.style.top = p[1] + "px";
+      label.textContent = e.label;
+      labels.append(label);
+      e._label = label;
+    });
+    for (const n of g.nodes) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const len = n.title.length;
+      btn.className = `node kind-${n.kind}` + (n.dormant ? " dormant" : "");
+      btn.style.cssText = `left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px;--c:${n.color};--color:${n.color};`;
+      btn.dataset.node = n.id; btn.dataset.kind = n.kind; btn.dataset.color = n.color;
+      btn.setAttribute("aria-pressed", "false");
+      btn.setAttribute("aria-label", `${n.tag}: ${n.title}. ${n.simple}`);
+      const cls = len > 13 ? " xlong" : len > 9 ? " long" : "";
+      btn.innerHTML = `<div class="node-top"><span class="node-kind">${esc(n.tag)}</span>${n.glyph ? `<span class="node-glyph">${esc(n.glyph)}</span>` : ""}</div>` +
+        `<div class="node-title${cls}">${esc(n.title)}</div><div class="node-formula">${esc(n.formula)}</div>` +
+        (n.open ? `<div class="node-open-hint">↗ ${esc(n.open_label || "abrir por dentro")}</div>` : "");
+      nodes.append(btn);
+      n._el = btn;
+    }
+    chips.innerHTML = '<span class="packet-label">ELECTRONES</span>';
+    for (const e of g._edges) {
+      const chip = document.createElement("button");
+      chip.type = "button"; chip.className = "electron-chip"; chip.dataset.electron = e.id;
+      chip.style.setProperty("--c", e.color);
+      chip.title = `${e.id} · ${e.payload.symbol}: ${e.payload.value}`;
+      chip.setAttribute("aria-label", `Electrón ${e.id}, ${e.payload.symbol}, ${e.payload.value}`);
+      chip.append(iconoForma(e._indice, 9.2, e.color));
+      const code = document.createElement("span"); code.textContent = e.id; chip.append(code);
+      chips.append(chip); e._chip = chip;
+
+      const tok = document.createElement("button");
+      tok.type = "button"; tok.className = "electron-token"; tok.dataset.electron = e.id; tok.style.setProperty("--c", e.color);
+      tok.tabIndex = -1;
+      tok.append(iconoForma(e._indice, 9.4, e.color, true));
+      tok._shape = formaPara(e._indice).nombre;
+      tokens.append(tok); e._token = tok;
+    }
+    construirVariables(g);
+  }
+  function construirVariables(g) {
+    const cont = $("variables"); cont.innerHTML = "";
+    const signals = g.variables.filter((v) => v.group === "signal");
+    const params = g.variables.filter((v) => v.group === "param");
+    const addGroup = (label, count) => {
+      const h = document.createElement("div"); h.className = "var-group-label"; h.innerHTML = `<span>${esc(label)}</span><b>${String(count).padStart(2, "0")}</b>`; cont.append(h);
+    };
+    addGroup(g.id === "pid" ? "Variables y estados" : "Señales del ciclo", signals.length);
+    for (const v of signals) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "var-row"; b.dataset.var = v.id; b.style.setProperty("--c", v.color);
+      b.title = `${v.symbol} · ${v.name}`;
+      b.innerHTML = `<div class="var-top"><span class="var-symbol">${esc(v.symbol)}</span><span class="var-value">—</span></div><div class="var-bottom"><span class="var-name">${esc(v.name)}</span><span class="var-event">EN ESPERA</span></div>`;
+      cont.append(b); v._el = b;
+    }
+    addGroup(g.id === "arranque" ? "Umbrales y configuración" : "Parámetros y constantes", params.length);
+    for (const v of params) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "var-row is-const"; b.dataset.var = v.id; b.style.setProperty("--c", v.color);
+      b.title = `${v.symbol} · ${v.name}: ${v.value}`; b.setAttribute("aria-label", `${v.name}: ${v.value}`);
+      b.innerHTML = `<span class="var-symbol">${esc(v.symbol)}</span><span class="var-value">${esc(v.value)}</span>`;
+      cont.append(b); v._el = b;
+    }
+  }
+
+  function estiloTarjeta(el, color) { el.style.setProperty("--c", color); el.style.setProperty("--color", color); }
+  function renderInspector() {
+    const g = state.graph, box = $("inspector-body"), sel = state.selected;
+    if (!sel) { box.innerHTML = '<p class="ins-lead">Selecciona un nodo, una variable o un electrón.</p>'; return; }
+    if (sel.type === "electron") {
+      const e = g._edges.find((x) => x.id === sel.id);
+      if (!e) return;
+      const a = g._byId[e.from], b = g._byId[e.to], p = e.payload, shape = g._shape[e.id];
+      box.innerHTML = `
+        <div class="ins-kicker"><span class="kind-pill" style="--c:${e.color}">ELECTRÓN · ${esc(e.id)}</span><span class="state-pill pending" data-live="token-status">EN ESPERA</span></div>
+        <div class="electron-hero" style="--c:${e.color}">
+          <div class="electron-shape-big" data-live="token-shape"></div>
+          <div><div class="hero-hint">IDENTIDAD DE SESIÓN</div><div class="ins-title mono">${esc(e.id)}</div><div class="route-line"><span>${esc(a.title)}</span><b>→</b><span>${esc(b.title)}</span></div></div>
+        </div>
+        <div class="ride-progress" style="--c:${e.color}">
+          <div class="ride-labels"><span>RECORRIDO DEL TRAMO</span><b data-live="token-progress">0%</b></div>
+          <div class="ride-track"><i data-live="token-bar"></i></div>
+          <div class="ride-meta"><span>Vuelo <b data-live="token-elapsed">0 ms</b></span><span>de <b>${Math.round(e.duration * 1000)} ms</b></span><span>Forma <b>${esc(shape.forma)}</b></span></div>
+        </div>
+        <div class="payload-card" style="--c:${e.color}">
+          <div class="payload-kicker"><span>CARGA ÚTIL · ${esc(p.symbol)}</span><span>${esc(p.kind)}</span></div>
+          <div class="payload-value${p.value.length > 17 ? " long" : ""}" data-live="token-value">${esc(p.value)}</div>
+          <div class="payload-symbol">${esc(p.meaning)}</div>
+          ${p.equation ? `<div class="payload-equation">${esc(p.equation)}</div>` : ""}
+        </div>
+        <div class="meta-grid">
+          <div class="meta-cell"><span>ORIGEN</span><b>${esc(a.title)}</b></div>
+          <div class="meta-cell"><span>DESTINO</span><b>${esc(b.title)}</b></div>
+          <div class="meta-cell"><span>FORMA · IDENTIDAD</span><b>${esc(shape.forma)}</b></div>
+          <div class="meta-cell"><span>COLOR · TRAMO</span><b>${esc(e.color)}</b></div>
+        </div>
+        <div class="ins-section" style="--c:${e.color}"><div class="ins-section-title">PAQUETE EN EL CABLE</div><pre class="packet-json">${esc(JSON.stringify(p.raw, null, 2))}</pre></div>
+        <div class="trace-foot">Un electrón = una transferencia entre dos nodos. Su valor es el dato exacto que viaja por esa conexión en esta muestra; no es una medida del tiempo de cómputo real.</div>`;
+      e._token.querySelector(".token-orbit")?.setAttribute("stroke", e.color);
+      actualizarInspector();
+      return;
+    }
+    if (sel.type === "node") {
+      const n = g._byId[sel.id];
+      if (!n) return;
+      const assigns = (n.assigns || []).map((id) => { const v = g._variables[id]; return v ? `<button type="button" class="var-link" data-select-var="${esc(id)}">${esc(v.symbol)}</button>` : ""; }).join("");
+      const layers = (n.inside || []).map((d, i) => `<details class="layer"${i === 0 ? " open" : ""}><summary>${esc(d.title)}</summary><div class="layer-body">${esc(d.text)}</div></details>`).join("");
+      box.innerHTML = `
+        <div class="ins-kicker" style="--c:${n.color}"><span class="kind-pill">${esc(n.tag)}</span><span class="state-pill pending" data-live="node-status">EN ESPERA</span></div>
+        <h3 class="ins-title">${esc(n.title)}</h3>
+        ${n.formula ? `<p class="ins-subtitle">${esc(String(n.formula).replace(/\n/g, "  ·  "))}</p>` : ""}
+        <p class="ins-lead">${esc(n.simple)}</p>
+        ${n.equation ? `<div class="ins-section" style="--c:${n.color}"><div class="ins-section-title">LECTURA ALGEBRAICA</div><div class="equation">${esc(n.equation)}</div></div>` : ""}
+        <div class="ins-section"><div class="ins-section-title">QUÉ HACE EXACTAMENTE</div><p class="ins-copy">${esc(n.technical)}</p></div>
+        <div class="io-grid">
+          <div class="io-box"><div class="io-title">RECIBE</div><ul>${(n.inputs || []).length ? n.inputs.map((x) => `<li>${esc(x)}</li>`).join("") : "<li>—</li>"}</ul></div>
+          <div class="io-box"><div class="io-title">PRODUCE</div><ul>${(n.outputs || []).length ? n.outputs.map((x) => `<li>${esc(x)}</li>`).join("") : "<li>—</li>"}</ul></div>
+        </div>
+        ${assigns ? `<div class="assign-box"><span>ASIGNA</span>${assigns}</div>` : ""}
+        ${stringsDormant(n) ? `<div class="verdict">Esta rama no forma parte de la traza registrada. Se dibuja para que la decisión y su salida de seguridad sean visibles, pero no recibe electrones en esta grabación.</div>` : ""}
+        ${layers ? `<div class="layers">${layers}</div>` : ""}
+        ${n.open ? `<button type="button" class="open-node" data-open-graph="${esc(n.open)}"><span>${esc(n.open_label || "Abrir este bloque por dentro")}</span><b>→</b></button>` : ""}`;
+      actualizarInspector();
+      return;
+    }
+    if (sel.type === "variable") {
+      const v = g._variables[sel.id];
+      if (!v) return;
+      const origin = v.origin && g._byId[v.origin] ? g._byId[v.origin] : null;
+      const consumers = (v.consumers || []).map((id) => { const n = g._byId[id]; return n ? `<button type="button" class="mini-link" data-select-node="${esc(id)}">${esc(n.title)}</button>` : ""; }).join("");
+      const layers = (v.inside || []).map((d) => `<details class="layer"><summary>${esc(d.title)}</summary><div class="layer-body">${esc(d.text)}</div></details>`).join("");
+      box.innerHTML = `
+        <div class="ins-kicker" style="--c:${v.color}"><span class="kind-pill">VARIABLE · ${esc(v.kind)}</span><span class="state-pill pending" data-live="var-status">EN ESPERA</span></div>
+        <div class="var-hero" style="--c:${v.color}">
+          <div class="var-big-symbol">${esc(v.symbol)}</div>
+          <div><div class="var-big-value" data-live="var-big-value">${esc(v.value)}</div><div class="var-big-name">${esc(v.name)}</div></div>
+        </div>
+        <p class="ins-lead">${esc(v.simple)}</p>
+        <div class="ins-section" style="--c:${v.color}"><div class="ins-section-title">DEFINICIÓN Y VALOR</div><div class="equation">${esc(v.equation)}</div></div>
+        <div class="ins-section"><div class="ins-section-title">LECTURA TÉCNICA</div><p class="ins-copy">${esc(v.technical)}</p></div>
+        <div class="meta-grid">
+          <div class="meta-cell"><span>SE CREA / ACTUALIZA EN</span>${origin ? `<button type="button" class="mini-link" data-select-node="${esc(origin.id)}">${esc(origin.title)} →</button>` : `<b>${v.group === "param" ? "Configuración fija" : "Estado de entrada / ciclo anterior"}</b>`}</div>
+          <div class="meta-cell"><span>SE CONSUME EN</span><div class="click-list">${consumers || '<span class="empty-inline">Salida del tramo</span>'}</div></div>
+        </div>
+        <div class="ins-section"><div class="ins-section-title">REPRESENTACIÓN DEL DATO</div><pre class="packet-json">${esc(JSON.stringify(v.raw, null, 2))}</pre></div>
+        ${layers ? `<div class="layers">${layers}</div>` : ""}
+        ${v.open ? `<button type="button" class="open-node" data-open-graph="${esc(v.open)}"><span>${esc(v.open_label || "Abrir por dentro")}</span><b>→</b></button>` : ""}`;
+      actualizarInspector();
+    }
+  }
+  function stringsDormant(n) { return !!n.dormant; }
+
+  function actualizarInspector() {
+    const g = state.graph, sel = state.selected; if (!sel) return;
+    const t = state.t, box = $("inspector-body");
+    const q = (name) => box.querySelector(`[data-live="${name}"]`);
+    if (sel.type === "electron") {
+      const e = g._edges.find((x) => x.id === sel.id); if (!e) return;
+      const prog = clamp((t - e.start) / e.duration), flying = t >= e.start - EPS && t < e.end - EPS, done = t >= e.end - EPS;
+      const st = q("token-status");
+      if (st) { st.textContent = flying ? "EN VUELO" : done ? "COMPLETADO" : "EN ESPERA"; st.className = "state-pill " + (flying ? "live" : done ? "done" : "pending"); st.style.setProperty("--c", e.color); }
+      const bar = q("token-bar"); if (bar) bar.style.width = (prog * 100).toFixed(1) + "%";
+      const pr = q("token-progress"); if (pr) pr.textContent = Math.round(prog * 100) + "%";
+      const el = q("token-elapsed"); if (el) el.textContent = Math.round(prog * e.duration * 1000) + " ms";
+      const shape = q("token-shape");
+      if (shape && !shape.dataset.ready) {
+        shape.style.setProperty("--c", e.color);
+        shape.append(iconoForma(e._indice, 10.7, e.color, false));
+        shape.dataset.ready = "1";
+      }
+      const tok = q("token-value"); if (tok) tok.textContent = e.payload.value;
+      return;
+    }
+    if (sel.type === "node") {
+      const n = g._byId[sel.id]; if (!n) return;
+      const st = q("node-status");
+      if (st) {
+        const future = t < n._ready - EPS, active = !future && t < n._finish - EPS;
+        st.textContent = n.dormant ? "RAMA NO TOMADA" : future ? "EN ESPERA" : active ? "TRABAJANDO / EMITIENDO" : "COMPLETADO";
+        st.className = "state-pill " + (n.dormant ? "pending" : active ? "live" : future ? "pending" : "done");
+        st.style.setProperty("--c", n.color);
+      }
+      return;
+    }
+    if (sel.type === "variable") {
+      const v = g._variables[sel.id]; if (!v) return;
+      const ready = t >= v._availableAt - EPS, fresh = ready && isFresh(v), st = q("var-status"), val = q("var-big-value");
+      if (val) val.textContent = ready ? v.value : "—";
+      if (st) { st.textContent = !ready ? "EN ESPERA" : fresh ? "ASIGNADA AHORA" : v.event.toUpperCase(); st.className = "state-pill " + (!ready ? "pending" : fresh ? "live" : "done"); st.style.setProperty("--c", v.color); }
+    }
+  }
+  function isFresh(v) { return !!v.origin && ["creada", "actualizada", "estimada", "calibrado"].includes(v.event) && state.t >= v._availableAt - EPS && state.t < v._availableAt + 0.62; }
+
+  function actualizarEscena() {
+    const g = state.graph; if (!g) return;
+    const t = state.t, pct = g._total ? t / g._total : 0;
+    $("timeline").value = Math.round(pct * 1000);
+    $("timeline").style.setProperty("--p", (pct * 100).toFixed(2) + "%");
+    $("clock").textContent = t.toFixed(2);
+    const end = t >= g._total - EPS;
+    $("btn-play").classList.toggle("is-paused", !state.playing);
+    $("btn-play").setAttribute("aria-label", state.playing ? "Pausar" : "Reproducir");
+    $("play-state").textContent = state.playing ? "EN CURSO" : end ? "RECORRIDO COMPLETO" : "EN PAUSA";
+    for (const e of g._edges) {
+      const prog = clamp((t - e.start) / e.duration), flying = t >= e.start - EPS && t < e.end - EPS, done = t >= e.end - EPS;
+      e._flow.classList.toggle("in-flight", flying);
+      e._flow.classList.toggle("done", done && !flying);
+      e._label.classList.toggle("in-flight", flying);
+      e._chip.classList.toggle("in-flight", flying);
+      e._chip.classList.toggle("done", done && !flying);
+      e._chip.classList.toggle("selected", state.selected?.type === "electron" && state.selected.id === e.id);
+      if (flying) {
+        const len = e._base.getTotalLength();
+        const pt = e._base.getPointAtLength(len * prog);
+        e._token.classList.add("in-flight");
+        e._token.style.left = pt.x + "px"; e._token.style.top = pt.y + "px";
+        e._token.style.setProperty("--c", e.color);
+      } else e._token.classList.remove("in-flight");
+      e._token.classList.toggle("selected", state.selected?.type === "electron" && state.selected.id === e.id);
+    }
+    for (const n of g.nodes) {
+      const future = t < n._ready - EPS, active = !future && t < n._finish - EPS;
+      n._el.classList.toggle("is-working", active && !n.dormant);
+      n._el.classList.toggle("selected", state.selected?.type === "node" && state.selected.id === n.id);
+      n._el.setAttribute("aria-pressed", state.selected?.type === "node" && state.selected.id === n.id ? "true" : "false");
+      n._el.dataset.state = future ? "futuro" : active ? "activo" : "completado";
+    }
+    for (const v of g.variables) {
+      const ready = t >= v._availableAt - EPS, fresh = ready && isFresh(v);
+      v._el.classList.toggle("selected", state.selected?.type === "variable" && state.selected.id === v.id);
+      if (v.group === "signal") {
+        if (v._lastReady !== ready) {
+          v._el.classList.toggle("pending", !ready);
+          v._el.querySelector(".var-value").textContent = ready ? v.value : "—";
+          v._el.querySelector(".var-event").textContent = ready ? v.event.toUpperCase() : "EN ESPERA";
+          v._lastReady = ready;
+        }
+        v._el.classList.toggle("fresh", fresh);
+      }
+    }
+    actualizarInspector();
+  }
+
+  function seleccionar(sel) {
+    state.selected = sel;
+    renderInspector();
+    actualizarEscena();
+  }
+  function toast(text) {
+    const t = $("toast"); t.textContent = text; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+  function cargarGrafo(id, { autoplay = true } = {}) {
+    const g = DATOS.grafos[id] || DATOS.grafos[DATOS.orden[0]];
+    state.graph = g; state.t = 0; state.playing = autoplay; state.speed = 1;
+    state.selected = { ...g.default_select };
+    document.querySelectorAll("#tabs .tab").forEach((b) => { const on = b.dataset.graph === g.id; b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+    document.querySelectorAll("#speeds button").forEach((b) => b.classList.toggle("active", b.dataset.speed === "1"));
+    $("duration").textContent = ` / ${g._total.toFixed(2)} s`;
+    construirEscena(g);
+    renderInspector();
+    resetVista();
+    state.lastTick = performance.now();
+    if (location.hash !== "#" + g.id) history.replaceState(null, "", "#" + g.id);
+    actualizarEscena();
+  }
+  function vistaAplicar() {
+    const v = state.view; $("world").style.transform = `translate(${v.tx.toFixed(2)}px, ${v.ty.toFixed(2)}px) scale(${v.scale.toFixed(4)})`;
+    $("zoom-fit").textContent = Math.round((v.scale / v.fit) * 100) + "%";
+  }
+  function resetVista() {
+    const g = state.graph, el = $("viewport"), r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
+    const padX = 12, padY = 12;
+    const fit = Math.max(0.25, Math.min((r.width - padX * 2) / g.width, (r.height - padY * 2) / g.height));
+    state.view = { scale: fit, fit, tx: (r.width - g.width * fit) / 2, ty: (r.height - g.height * fit) / 2 };
+    vistaAplicar();
+  }
+  function zoomEn(factor, cx, cy) {
+    const v = state.view, el = $("viewport"), r = el.getBoundingClientRect(), x = cx ?? r.width / 2, y = cy ?? r.height / 2;
+    const next = clamp(v.scale * factor, v.fit * 0.6, v.fit * 2.6);
+    const wx = (x - v.tx) / v.scale, wy = (y - v.ty) / v.scale;
+    v.scale = next; v.tx = x - wx * next; v.ty = y - wy * next; vistaAplicar();
+  }
+
+  function initUI() {
+    const tabs = $("tabs");
+    for (const id of DATOS.orden) {
+      const g = DATOS.grafos[id], b = document.createElement("button");
+      b.type = "button"; b.className = "tab"; b.dataset.graph = id; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", "false");
+      b.innerHTML = `<span class="tab-no">${esc(g.index)}</span><span>${esc(g.tab)}</span>`;
+      b.title = g.title; tabs.append(b);
+    }
+    tabs.addEventListener("click", (ev) => { const b = ev.target.closest("[data-graph]"); if (b) cargarGrafo(b.dataset.graph); });
+    $("nodes").addEventListener("click", (ev) => { const b = ev.target.closest("[data-node]"); if (b) seleccionar({ type: "node", id: b.dataset.node }); });
+    $("tokens").addEventListener("click", (ev) => { const b = ev.target.closest("[data-electron]"); if (b) seleccionar({ type: "electron", id: b.dataset.electron }); });
+    $("packet-rail").addEventListener("click", (ev) => { const b = ev.target.closest("[data-electron]"); if (b) seleccionar({ type: "electron", id: b.dataset.electron }); });
+    $("variables").addEventListener("click", (ev) => { const b = ev.target.closest("[data-var]"); if (b) seleccionar({ type: "variable", id: b.dataset.var }); });
+    $("inspector-body").addEventListener("click", (ev) => {
+      const open = ev.target.closest("[data-open-graph]"); if (open) { cargarGrafo(open.dataset.openGraph); return; }
+      const v = ev.target.closest("[data-select-var]"); if (v) { seleccionar({ type: "variable", id: v.dataset.selectVar }); return; }
+      const n = ev.target.closest("[data-select-node]"); if (n) { seleccionar({ type: "node", id: n.dataset.selectNode }); return; }
+    });
+    $("btn-play").addEventListener("click", () => {
+      if (state.t >= state.graph._total - EPS) state.t = 0;
+      state.playing = !state.playing; state.lastTick = performance.now(); actualizarEscena();
+    });
+    $("btn-reset").addEventListener("click", () => { state.t = 0; state.lastTick = performance.now(); actualizarEscena(); });
+    $("timeline").addEventListener("input", (ev) => {
+      state.playing = false; state.t = (Number(ev.target.value) / 1000) * state.graph._total; state.lastTick = performance.now(); actualizarEscena();
+    });
+    $("speeds").addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-speed]"); if (!b) return;
+      state.speed = Number(b.dataset.speed);
+      document.querySelectorAll("#speeds button").forEach((x) => x.classList.toggle("active", x === b));
+    });
+    $("zoom-in").addEventListener("click", () => zoomEn(1.18));
+    $("zoom-out").addEventListener("click", () => zoomEn(1 / 1.18));
+    $("zoom-fit").addEventListener("click", resetVista);
+    const vp = $("viewport");
+    vp.addEventListener("wheel", (ev) => { ev.preventDefault(); const r = vp.getBoundingClientRect(); zoomEn(ev.deltaY < 0 ? 1.1 : 1 / 1.1, ev.clientX - r.left, ev.clientY - r.top); }, { passive: false });
+    let drag = null;
+    vp.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== 0 || ev.target.closest(".zoom-tools,.electron-token,.node")) return;
+      drag = { x: ev.clientX, y: ev.clientY, tx: state.view.tx, ty: state.view.ty, id: ev.pointerId };
+      vp.classList.add("dragging"); try { vp.setPointerCapture(ev.pointerId); } catch (_) {}
+    });
+    vp.addEventListener("pointermove", (ev) => {
+      if (!drag || ev.pointerId !== drag.id) return;
+      state.view.tx = drag.tx + ev.clientX - drag.x; state.view.ty = drag.ty + ev.clientY - drag.y; vistaAplicar();
+    });
+    const finDrag = (ev) => { if (drag && ev.pointerId === drag.id) { drag = null; vp.classList.remove("dragging"); } };
+    vp.addEventListener("pointerup", finDrag); vp.addEventListener("pointercancel", finDrag);
+    window.addEventListener("resize", () => { if (state.graph) resetVista(); });
+    window.addEventListener("keydown", (ev) => { if (ev.code === "Space" && !ev.ctrlKey && !ev.metaKey && !ev.altKey && ev.target === document.body) { ev.preventDefault(); $("btn-play").click(); } });
+    const first = location.hash.replace("#", "");
+    cargarGrafo(DATOS.grafos[first] ? first : DATOS.orden[0]);
+  }
+
+  function loop(now) {
+    const g = state.graph;
+    if (g) {
+      if (state.playing) {
+        const dt = Math.min(0.08, Math.max(0, (now - state.lastTick) / 1000));
+        state.t += dt * state.speed;
+        if (state.t >= g._total) { state.t = g._total; state.playing = false; }
+        actualizarEscena();
+      }
+      state.lastTick = now;
+    }
+    requestAnimationFrame(loop);
+  }
+  // API pequeña y explícita para las auditorías de navegador y para depurar desde consola.
+  window.Lab = {
+    datos: DATOS,
+    estado: state,
+    irA(id, autoplay = false) { cargarGrafo(id, { autoplay }); return state.graph.id; },
+    pausar() { state.playing = false; $("btn-play").classList.add("is-paused"); actualizarEscena(); },
+    reproducir() { state.playing = true; state.lastTick = performance.now(); actualizarEscena(); },
+    irATiempo(t) { state.t = clamp(Number(t), 0, state.graph._total); state.lastTick = performance.now(); actualizarEscena(); },
+    seleccionar(tipo, id) { seleccionar({ type: tipo, id }); return estadoSeleccionActual(); },
+    zoom(factor) { zoomEn(factor); return state.view.scale / state.view.fit; },
+    reiniciarVista() { resetVista(); return state.view; },
+  };
+  function estadoSeleccionActual() { return state.selected ? `${state.selected.type}:${state.selected.id}` : null; }
+  initUI();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

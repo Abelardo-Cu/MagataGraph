@@ -11,6 +11,7 @@ MagataGraph convierte un manifiesto Markdown (`sistema.md`) en un mapa semántic
 - **La verdad del movimiento es la traza:** `@rt.bloque("id")` o `with rt.paso("id"):` escriben eventos JSONL de inicio y fin. Sin ejecución no hay electrones.
 - **No es análisis estático ni OpenTelemetry:** muestra lo que realmente se ejecutó en una grabación o en una sesión local. No descubre llamadas por leer el AST.
 - **Empieza por un ejemplo:** `ejemplos/control/` cubre casi todos los patrones de control; `ejemplos/crawler/` es una aplicación real; la raíz contiene la demo de tienda.
+- **Hay dos experiencias:** el toolkit de mapas de ejecución (secciones 1–6) y **MagataGraph Lab** (sección 7), un prototipo didáctico de señal y control con su propio visor autocontenido.
 
 ## 2. Crear un proyecto y verlo funcionar
 
@@ -237,7 +238,47 @@ python magatagraph.py construir --entrada sistema.md --salida dist\index.html --
 
 El crawler solo hace peticiones a la URL que le indiques; para una prueba local usa `ejemplos/crawler/sitio_demo.py`. Es un ejemplo educativo de BFS, no un sustituto de un crawler de producción.
 
-## 7. Referencia de la CLI
+## 7. MagataGraph Lab: señal y control
+
+**Qué es.** Un prototipo visual e interactivo para estudiar un lazo de control de un robot balancín. Tiene tres mapas oscuros: *Lazo completo*, *PID por dentro* y *Arranque seguro*. Los electrones transportan cargas útiles con unidades y las variables de la izquierda se encienden cuando la señal llega a su nodo. Es una experiencia didáctica independiente: sus datos están curados a mano, **no** los deduce el runtime ni el parser de `sistema.md`.
+
+**Abrir o reconstruir.** No necesita servidor ni instalar nada:
+
+```powershell
+# Abrir directamente en el navegador
+laboratorio\senal\dist\index.html
+
+# Reconstruir el HTML único tras editar datos, CSS, JS o HTML
+python -m laboratorio.senal.construir
+# También: python -m laboratorio.senal.construir ruta\salida.html
+```
+
+| Mapa | Qué enseña | Contenido |
+|---|---|---|
+| **Lazo completo** | Cómo una inclinación viaja por sensor, fusión, error, PID, saturación, actuador y planta hasta realimentar la siguiente inclinación | 11 nodos, 11 electrones, 12 símbolos; `θₖ`, `eₖ` y `u_raw` se crean durante la muestra; `u_sat`, `τₖ` y `θₖ₊₁` aún esperan |
+| **PID por dentro** | P responde al error presente, I lo acumula en el tiempo y D mide su pendiente; cada término es una variable con unidades | 12 nodos, 14 electrones, 13 símbolos; constantes `Kₚ`, `Kᵢ`, `K_d`, `Δt`, `I_max`; ejemplo numérico `P=21.840 %`, `I=12.468 %`, `D=8.400 %`, `u_raw=42.708 %` |
+| **Arranque seguro** | Primero energía, después postura, después calibración; las ramas rojas discontinuas son alternativas que **no** se recorrieron | 8 nodos, 7 conexiones, 5 electrones; `V_bat ≥ 10.8 V`, `|θ₀| ≤ 0.35 rad`, `β ← −media(ω_reposo)` y luego `on ← 1` |
+
+**Cómo interactuar.**
+
+- Cambia de pestaña en la barra superior; cada mapa arranca su propia reproducción. Haz clic en nodos, variables de la señal o chips/electrones para cambiar el inspector derecho. El inspector muestra explicación sencilla, ecuación, desarrollo técnico, unidades, origen, consumidores y capas desplegables.
+- Los controles inferiores reproducen o pausan, reinician, mueven la línea de tiempo y eligen velocidad `0.5×`, `1×`, `2×` o `4×`. Con el foco en la página, `Espacio` también reproduce o pausa.
+- En el mapa del lazo, el nodo PID ofrece **«Abrir el PID por dentro»**; en el mapa del PID, el nodo suma ofrece **«Volver al lazo completo»**. En el arranque, al seleccionar una variable o nodo se resalta el tramo relacionado; las ramas alternativas se muestran apagadas.
+- El mapa permite arrastrar el fondo, acercar con rueda o botones `+`/`−` y reencuadrar con el botón central.
+
+**Dónde se edita.**
+
+| Archivo | Responsabilidad |
+|---|---|
+| `laboratorio/senal/datos.py` | Única fuente de verdad: `construir_datos()` devuelve `orden`, `grafos`, nodos, aristas, electrones, variables, textos, valores y utilidades como `payload()` y `param_node()`; los tres mapas se ensamblan con `main_graph()`, `pid_graph()` y `start_graph()` |
+| `laboratorio/senal/construir.py` | Inyecta datos JSON, CSS y JS en un único HTML y lo guarda en `dist/index.html` |
+| `laboratorio/senal/activos/instrumento.html` | Estructura, cabecera con marca LAB · 0.6 y paneles |
+| `laboratorio/senal/activos/instrumento.css` | Tema oscuro azul-petróleo, tipografía y estados |
+| `laboratorio/senal/activos/instrumento.js` | Escena SVG, 17 formas de electrón, reproducción, variables que nacen con su señal, inspector, capas, zoom y enlaces entre grafos |
+
+**Si lo amplías:** edita primero `datos.py` (o añade un grafo y regístralo en `construir_datos()`), reconstruye y añade pruebas en `pruebas/test_laboratorio.py`. Valores, ecuaciones y textos deben ser coherentes entre nodo, electrón, variable e inspector. El laboratorio no guarda el estado en red ni ejecuta código del usuario; es una visualización didáctica preparada, no un simulador numérico general.
+
+## 8. Referencia de la CLI
 
 | Comando | Opciones útiles | Resultado |
 |---|---|---|
@@ -248,7 +289,7 @@ El crawler solo hace peticiones a la URL que le indiques; para una prueba local 
 
 Los errores esperados de manifiesto o grabación se imprimen como `Error: ...` y devuelven código 2. `iniciar` devuelve error si el destino ya existe y tiene contenido.
 
-## 8. Mapa del código y cómo extenderlo
+## 9. Mapa del código y cómo extenderlo
 
 | Archivo | Responsabilidad |
 |---|---|
@@ -261,21 +302,22 @@ Los errores esperados de manifiesto o grabación se imprimen como `Error: ...` y
 | `magatagraph/activos/estilos.css` | Sistema visual y estados animados |
 | `magatagraph/activos/plantilla.html` | Estructura semántica y logo embebido |
 | `magatagraph/plantillas/` | `sistema.md` y `app.py` mínimos que copia `iniciar` |
+| `laboratorio/senal/` | Laboratorio de señal y control: datos, empaquetador, activos y HTML generado |
 
 **Si añades un patrón de control:** actualiza la tabla de tipos del manifiesto, el trazado y color en `visor.js`, los estilos si hace falta, un ejemplo en `ejemplos/control/`, esta guía y las pruebas/QA.
 
 **Si añades un lenguaje o exportador:** emite el mismo JSONL de inicio/fin y pásalo a `construir`. Mantén `id` y `padre`; los demás campos de presentación son opcionales.
 
-**Si cambias la versión:** actualiza `__version__` en `magatagraph/__init__.py`, el valor esperado en `pruebas/test_magatagraph.py`, `CHANGELOG.md`, la insignia del README, reconstruye las tres demos y crea commit y tag anotado `vX.Y.Z`.
+**Si cambias la versión:** actualiza `__version__` en `magatagraph/__init__.py`, `VERSION` en `laboratorio/senal/datos.py` si cambia el laboratorio, el valor esperado en `pruebas/test_magatagraph.py`, `CHANGELOG.md`, la insignia del README, reconstruye las tres demos y el laboratorio, y crea commit y tag anotado `vX.Y.Z`.
 
 **Si añades un ejemplo:** crea su `sistema.md`, instrumenta el programa, genera una demo JSONL, construye su HTML y añade una fila a la tabla de ejemplos y una prueba si aporta un patrón nuevo.
 
-## 9. Verificar antes de decir que está listo
+## 10. Verificar antes de decir que está listo
 
 ```powershell
 python -m unittest discover -s pruebas -v
 ```
 
-Son 13 pruebas: manifiesto, errores, runtime con anidamiento y excepciones, async, SSE, crawler real, construcción y andamiaje. Las auditorías de navegador están en `_qa/`: `cdp_smoke.mjs`, `cdp_electrones.mjs`, `cdp_live.mjs`, `cdp_crawler.mjs`, `cdp_control.mjs` y `cdp_control_live.mjs`; usan Chrome/Node en Windows y generan las capturas de `previews/`. Si tocas el visor, ejecuta las que correspondan además de las pruebas unitarias.
+Son 17 pruebas: manifiesto, errores, runtime con anidamiento, excepciones, async, generadores e hilos, SSE, crawler real, construcción, andamiaje y coherencia del laboratorio. Las auditorías de navegador están en `_qa/`: `cdp_smoke.mjs`, `cdp_electrones.mjs`, `cdp_live.mjs`, `cdp_crawler.mjs`, `cdp_control.mjs`, `cdp_control_live.mjs` y `cdp_pid.mjs`; usan Chrome/Node en Windows y generan las capturas de `previews/`. Si tocas el visor, ejecuta las que correspondan además de las pruebas unitarias.
 
 Las capturas de referencia están en `previews/`; el diseño se validó a 1440×900. Los límites conocidos: no hay autenticación ni acceso remoto, no es un APM de producción, no sustituye a OpenTelemetry, no analiza código estáticamente y un proyecto creado con `iniciar` no se actualiza solo cuando evoluciona este repositorio.

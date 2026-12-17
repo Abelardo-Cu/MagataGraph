@@ -2,6 +2,20 @@
 
 MagataGraph usa versiones semánticas `MAYOR.MENOR.PARCHE` y publica cada versión con un tag anotado y un GitHub Release.
 
+## [0.6.0] — 2026-12-17
+
+### Añadido
+
+- **MagataGraph Lab:** laboratorio visual autocontenido de señal y control con tres mapas interactivos —*Lazo completo*, *PID por dentro* y *Arranque seguro*—, variables que se encienden con la señal, ecuaciones explicadas, inspector técnico y enlaces entre el PID y el lazo.
+- **Electrones con carga útil:** cada tramo del laboratorio transporta un símbolo, valor, unidad, ecuación, significado y paquete JSON inspeccionables; el color identifica el destino y la forma la identidad.
+- **Pruebas del laboratorio:** cuatro pruebas nuevas cubren la coherencia de grafos, ecuaciones, guardas y empaquetado HTML, para un total de 17 pruebas unitarias.
+- **Capturas del laboratorio:** vista del lazo, desglose PID y arranque seguro en `previews/`.
+
+### Cambiado
+
+- README y AGENTS.md documentan el laboratorio, cómo abrirlo, reconstruirlo y ampliarlo.
+- Nueva versión del toolkit: `0.6.0` en la CLI, el HTML generado y las pruebas; el laboratorio se rotula `LAB · 0.6`.
+
 ## [0.5.0] — 2026-12-17
 
 ### Añadido
