@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.log
+.pytest_cache/
+.venv/
+venv/
+
+# Trazas nuevas de cada ejecución local. Las grabaciones que quieras
+# versionar y publicar en un mapa puedes quitarlas de esta regla.
+/grabaciones/vivo.jsonl
+/ejemplos/crawler/grabaciones/vivo.jsonl
+/ejemplos/tienda/grabaciones/vivo.jsonl
+
+# Perfiles temporales de las auditorías de navegador.
+.chrome-qa-profile/
+.chrome-qa-profile-*/

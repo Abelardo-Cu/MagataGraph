@@ -1,0 +1,44 @@
+{"tipo":"inicio","id":"3eee1b26e7024b31","padre":null,"bloque":"rama.decidir","nombre":"Decidir compra","inicio":1797502296579.499,"hilo":"MainThread"}
+{"tipo":"inicio","id":"3261afe7ae4542ca","padre":"3eee1b26e7024b31","bloque":"rama.aprobar","nombre":"Aprobar compra","inicio":1797502296860.795,"hilo":"MainThread"}
+{"tipo":"fin","id":"3261afe7ae4542ca","bloque":"rama.aprobar","fin":1797502296951.532,"ok":true,"error":null}
+{"tipo":"fin","id":"3eee1b26e7024b31","bloque":"rama.decidir","fin":1797502297202.93,"ok":true,"error":null}
+{"tipo":"inicio","id":"1a6f567b1fd145bd","padre":null,"bloque":"rama.decidir","nombre":"Decidir compra","inicio":1797502297203.562,"hilo":"MainThread"}
+{"tipo":"inicio","id":"7419e8660e4d43ab","padre":"1a6f567b1fd145bd","bloque":"rama.rechazar","nombre":"Rechazar compra","inicio":1797502297484.88,"hilo":"MainThread"}
+{"tipo":"fin","id":"7419e8660e4d43ab","bloque":"rama.rechazar","fin":1797502297556.062,"ok":true,"error":null}
+{"tipo":"fin","id":"1a6f567b1fd145bd","bloque":"rama.decidir","fin":1797502297807.122,"ok":true,"error":null}
+{"tipo":"inicio","id":"85cf3b15ddbc427c","padre":null,"bloque":"ciclo.iterar","nombre":"Iterar con corte","inicio":1797502297807.745,"hilo":"MainThread"}
+{"tipo":"inicio","id":"db33260a92884e77","padre":"85cf3b15ddbc427c","bloque":"ciclo.cuerpo","nombre":"Atender vuelta","inicio":1797502298058.889,"hilo":"MainThread"}
+{"tipo":"fin","id":"db33260a92884e77","bloque":"ciclo.cuerpo","fin":1797502298139.955,"ok":true,"error":null}
+{"tipo":"inicio","id":"0bb5b4aebd8d4345","padre":"85cf3b15ddbc427c","bloque":"ciclo.cuerpo","nombre":"Atender vuelta","inicio":1797502298590.74,"hilo":"MainThread"}
+{"tipo":"fin","id":"0bb5b4aebd8d4345","bloque":"ciclo.cuerpo","fin":1797502298671.46,"ok":true,"error":null}
+{"tipo":"inicio","id":"257a5292415f41a9","padre":"85cf3b15ddbc427c","bloque":"ciclo.cuerpo","nombre":"Atender vuelta","inicio":1797502299122.318,"hilo":"MainThread"}
+{"tipo":"fin","id":"257a5292415f41a9","bloque":"ciclo.cuerpo","fin":1797502299203.604,"ok":true,"error":null}
+{"tipo":"fin","id":"85cf3b15ddbc427c","bloque":"ciclo.iterar","fin":1797502299655.418,"ok":true,"error":null}
+{"tipo":"inicio","id":"c143843011a345b1","padre":null,"bloque":"rec.factorial","nombre":"Factorial recursivo","inicio":1797502299656.096,"hilo":"MainThread"}
+{"tipo":"inicio","id":"47b24b2af6604d31","padre":"c143843011a345b1","bloque":"rec.factorial","nombre":"Factorial recursivo","inicio":1797502299937.395,"hilo":"MainThread"}
+{"tipo":"inicio","id":"f22a0a1106334952","padre":"47b24b2af6604d31","bloque":"rec.factorial","nombre":"Factorial recursivo","inicio":1797502300218.219,"hilo":"MainThread"}
+{"tipo":"inicio","id":"5d978f01c162408b","padre":"f22a0a1106334952","bloque":"rec.factorial","nombre":"Factorial recursivo","inicio":1797502300499.461,"hilo":"MainThread"}
+{"tipo":"fin","id":"5d978f01c162408b","bloque":"rec.factorial","fin":1797502300781.802,"ok":true,"error":null}
+{"tipo":"fin","id":"f22a0a1106334952","bloque":"rec.factorial","fin":1797502301032.998,"ok":true,"error":null}
+{"tipo":"fin","id":"47b24b2af6604d31","bloque":"rec.factorial","fin":1797502301294.323,"ok":true,"error":null}
+{"tipo":"fin","id":"c143843011a345b1","bloque":"rec.factorial","fin":1797502301546.1,"ok":true,"error":null}
+{"tipo":"inicio","id":"429fe05c4b24447f","padre":null,"bloque":"error.llamar","nombre":"Intentar y recuperar","inicio":1797502301546.826,"hilo":"MainThread"}
+{"tipo":"inicio","id":"0565cb87d03f4e3e","padre":"429fe05c4b24447f","bloque":"error.riesgo","nombre":"Pasarela externa","inicio":1797502301828.086,"hilo":"MainThread"}
+{"tipo":"fin","id":"0565cb87d03f4e3e","bloque":"error.riesgo","fin":1797502301893.854,"ok":false,"error":"PasarelaCaida: la pasarela no responde"}
+{"tipo":"inicio","id":"f03871619d7b4c20","padre":"429fe05c4b24447f","bloque":"error.respaldo","nombre":"Usar respaldo","inicio":1797502302514.538,"hilo":"MainThread"}
+{"tipo":"fin","id":"f03871619d7b4c20","bloque":"error.respaldo","fin":1797502302610.685,"ok":true,"error":null}
+{"tipo":"fin","id":"429fe05c4b24447f","bloque":"error.llamar","fin":1797502302891.375,"ok":true,"error":null}
+{"tipo":"inicio","id":"72bd48c90c47431e","padre":null,"bloque":"async.lanzar","nombre":"Lanzar en paralelo","inicio":1797502302893.061,"hilo":"MainThread"}
+{"tipo":"inicio","id":"e94fe73055a44693","padre":"72bd48c90c47431e","bloque":"async.tarea_a","nombre":"Tarea A · lenta","inicio":1797502303223.517,"hilo":"MainThread"}
+{"tipo":"inicio","id":"a8c97037528d48d3","padre":"72bd48c90c47431e","bloque":"async.tarea_b","nombre":"Tarea B · rápida","inicio":1797502303224.151,"hilo":"MainThread"}
+{"tipo":"fin","id":"a8c97037528d48d3","bloque":"async.tarea_b","fin":1797502303347.17,"ok":true,"error":null}
+{"tipo":"fin","id":"e94fe73055a44693","bloque":"async.tarea_a","fin":1797502303487.65,"ok":true,"error":null}
+{"tipo":"fin","id":"72bd48c90c47431e","bloque":"async.lanzar","fin":1797502303750.606,"ok":true,"error":null}
+{"tipo":"inicio","id":"10ecf73d34314546","padre":null,"bloque":"hilo.lanzar","nombre":"Lanzar tres hilos","inicio":1797502303751.955,"hilo":"MainThread"}
+{"tipo":"inicio","id":"0c0783c4f4b845cb","padre":"10ecf73d34314546","bloque":"hilo.trabajar","nombre":"Trabajar en un hilo","inicio":1797502304064.142,"hilo":"obrero-0"}
+{"tipo":"inicio","id":"065bf7577de24e71","padre":"10ecf73d34314546","bloque":"hilo.trabajar","nombre":"Trabajar en un hilo","inicio":1797502304065.117,"hilo":"obrero-2"}
+{"tipo":"inicio","id":"4e85eb74b7d14dad","padre":"10ecf73d34314546","bloque":"hilo.trabajar","nombre":"Trabajar en un hilo","inicio":1797502304064.588,"hilo":"obrero-1"}
+{"tipo":"fin","id":"0c0783c4f4b845cb","bloque":"hilo.trabajar","fin":1797502304226.718,"ok":true,"error":null}
+{"tipo":"fin","id":"4e85eb74b7d14dad","bloque":"hilo.trabajar","fin":1797502304267.403,"ok":true,"error":null}
+{"tipo":"fin","id":"065bf7577de24e71","bloque":"hilo.trabajar","fin":1797502304306.613,"ok":true,"error":null}
+{"tipo":"fin","id":"10ecf73d34314546","bloque":"hilo.lanzar","fin":1797502304577.811,"ok":true,"error":null}

@@ -1,0 +1,2005 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>MagataGraph · sistema en movimiento</title>
+  <style>
+:root {
+  --tinta: #10241e;
+  --tinta-2: #19342b;
+  --tinta-3: #24463b;
+  --papel: #f2efe6;
+  --papel-2: #e9e3d7;
+  --crema: #fffcf4;
+  --linea: #c8c1b2;
+  --linea-fuerte: #137a68;
+  --naranja: #f25c2a;
+  --menta: #8ee0c2;
+  --mostaza: #e6b558;
+  --texto: #15261f;
+  --tenue: #69756e;
+  --mono: "Cascadia Mono", "IBM Plex Mono", Consolas, "Courier New", monospace;
+  --sans: "Segoe UI", "Aptos", "Helvetica Neue", Arial, sans-serif;
+  --serif: Georgia, "Times New Roman", serif;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  overflow: hidden;
+  color: var(--texto);
+  background: var(--papel);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; }
+button:focus-visible { outline: 2px solid var(--naranja); outline-offset: 2px; }
+
+.app { height: 100%; display: flex; flex-direction: column; }
+.num { color: var(--naranja); font-family: var(--mono); font-weight: 700; letter-spacing: .04em; }
+.tenue { color: #7d847c; font-weight: 400; letter-spacing: .01em; }
+
+/* Barra superior */
+.topbar {
+  height: 66px;
+  flex: 0 0 66px;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  padding: 0 26px;
+  color: #f8f2e5;
+  background: var(--tinta);
+  border-bottom: 1px solid #081711;
+  position: relative;
+  z-index: 20;
+}
+.topbar::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--naranja) 0 12%, transparent 12% 100%);
+  opacity: .95;
+}
+.brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.brand-mark { width: 38px; height: 30px; color: #f8f2e5; }
+.brand-name { font-family: var(--serif); font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.version { font-family: var(--mono); font-size: 9px; letter-spacing: .06em; padding: 3px 6px; border: 1px solid #517064; border-radius: 20px; opacity: .75; margin-left: 2px; }
+.top-tagline { font-size: 12px; letter-spacing: .02em; color: #9db5a8; border-left: 1px solid #385247; padding-left: 24px; white-space: nowrap; }
+.top-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.mode-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 28px; padding: 0 11px;
+  font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: .1em;
+  color: #ffe0d2; background: #2c352f; border: 1px solid #596a5e; border-radius: 20px;
+  transition: background .25s, border-color .25s;
+}
+.mode-pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--mostaza); box-shadow: 0 0 0 3px rgba(230,181,88,.12); }
+.mode-pill.vivo { background: #143f31; border-color: #62b595; color: #c7ffe8; }
+.mode-pill.vivo i { background: #61e6ae; animation: parpadeo 1.4s ease-in-out infinite; }
+@keyframes parpadeo { 50% { opacity: .35; } }
+.source-pill { font-family: var(--mono); font-size: 10px; color: #b9c9bf; padding: 6px 10px; border: 1px solid #3b554a; border-radius: 6px; white-space: nowrap; }
+
+/* Distribución de tres columnas */
+.layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: clamp(214px, 17vw, 250px) minmax(0, 1fr) clamp(290px, 22vw, 326px);
+}
+
+/* Rail izquierdo */
+.rail {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 20px 15px;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--papel-2);
+  background-image: radial-gradient(rgba(82, 93, 84, .19) .7px, transparent .8px);
+  background-size: 7px 7px;
+  border-right: 1px solid #c4bdad;
+  scrollbar-width: thin;
+  scrollbar-color: #b8b09e transparent;
+}
+.eyebrow { font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: .11em; color: #58665e; display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+.eyebrow .num { font-size: 10px; }
+.rail h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(30px, 2.5vw, 38px); line-height: .98; letter-spacing: -.045em; margin: 14px 0 11px; color: #12231d; text-wrap: balance; }
+.resumen { font-size: 12.6px; line-height: 1.47; color: #47574f; margin: 0 0 15px; text-wrap: pretty; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 10px 0 9px; border-top: 1px solid #c1b9a8; border-bottom: 1px solid #c1b9a8; margin-bottom: 15px; }
+.stats div { display: flex; flex-direction: column; gap: 1px; }
+.stats strong { font-family: var(--serif); font-size: 24px; line-height: 1; color: #13251e; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.stats span { font-family: var(--mono); font-size: 8px; letter-spacing: .1em; color: #68736c; text-transform: uppercase; }
+.rail-section-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-family: var(--mono); font-size: 8.5px; font-weight: 700; letter-spacing: .11em; color: #415047; margin-bottom: 8px; }
+.rail-section-title .tenue { font-family: var(--sans); font-size: 9px; letter-spacing: 0; white-space: nowrap; }
+
+.block-list { display: flex; flex-direction: column; gap: 1px; }
+.block-item {
+  display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; column-gap: 9px;
+  width: 100%; padding: 5px 9px; border: 1px solid transparent; border-radius: 7px;
+  background: transparent; cursor: pointer; text-align: left;
+  transition: background .16s, border-color .16s, transform .16s, box-shadow .16s;
+}
+.block-item:hover { background: rgba(255, 252, 244, .55); border-color: #c9c1b1; }
+.block-item.seleccionado { background: var(--crema); border-color: #173229; box-shadow: 2px 2px 0 #173229; transform: translate(-1px, -1px); }
+.block-item .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--acento); box-shadow: 0 0 0 2px color-mix(in srgb, var(--acento) 16%, transparent); }
+.block-item .bi-texto { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.block-item b { font-size: 12.2px; font-weight: 650; color: #203128; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.005em; }
+.block-item small { font-family: var(--mono); font-size: 8px; color: #7b817a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.block-item .flecha { color: #a0a59c; font-size: 13px; opacity: 0; transform: translateX(-3px); transition: opacity .16s, transform .16s; }
+.block-item:hover .flecha, .block-item.seleccionado .flecha { opacity: 1; transform: none; color: #243b30; }
+
+.how { margin-top: 16px; padding-top: 13px; border-top: 1px solid #c1b9a8; }
+.how ol { margin: 9px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.how li { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 6px; align-items: start; }
+.step-n { width: 16px; height: 16px; border-radius: 50%; border: 1px solid #173229; color: #173229; display: grid; place-items: center; font-family: var(--mono); font-size: 7.5px; font-weight: 700; margin-top: 1px; }
+.how b { display: block; font-family: var(--serif); font-weight: 700; font-size: 13.2px; line-height: 1.12; color: #1a2c23; }
+.how div span { display: block; font-size: 10.5px; line-height: 1.36; color: #56645c; margin-top: 1px; }
+code { font-family: var(--mono); font-size: .9em; background: rgba(16, 36, 30, .075); border-radius: 3px; padding: 1px 3px; color: #263f34; }
+.rail-footer { margin-top: auto; padding-top: 12px; display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 7.5px; letter-spacing: .01em; color: #6b766e; white-space: nowrap; }
+.mini-dot { width: 5px; height: 5px; border-radius: 50%; background: #18805e; flex: 0 0 auto; }
+
+/* Escenario y SVG */
+.stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--papel); user-select: none; }
+.stage::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, rgba(255, 253, 246, .82), transparent 65%); }
+.stage-head { position: absolute; z-index: 6; top: 20px; left: 23px; right: 23px; display: flex; align-items: center; justify-content: space-between; gap: 12px; pointer-events: none; }
+.stage-title { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 8.5px; font-weight: 700; letter-spacing: .12em; color: #536258; white-space: nowrap; }
+.stage-title .num { font-size: 9px; }
+.stage-tools { display: flex; align-items: center; gap: 4px; pointer-events: auto; background: rgba(255, 252, 244, .8); border: 1px solid #c8c1b2; border-radius: 8px; padding: 3px; backdrop-filter: blur(8px); box-shadow: 0 3px 12px rgba(32, 49, 40, .05); }
+.stage-tools button { width: 24px; height: 23px; border: 0; border-radius: 5px; background: transparent; cursor: pointer; color: #23372d; font-family: var(--mono); font-size: 16px; line-height: 1; display: grid; place-items: center; }
+.stage-tools button:hover { background: #e7e2d6; }
+.stage-tools button.ancho { width: auto; padding: 0 7px; font-size: 8px; font-weight: 700; letter-spacing: .08em; }
+.stage-tools span { width: 38px; text-align: center; font-family: var(--mono); font-size: 9px; color: #5a665d; font-variant-numeric: tabular-nums; }
+#mapa { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; font-family: var(--sans); }
+#mapa.arrastrando { cursor: grabbing; }
+.electron-tray { position: absolute; z-index: 7; top: 54px; left: 23px; right: 23px; display: flex; flex-direction: column; align-items: flex-start; gap: 7px; pointer-events: none; }
+.tray-title { flex: 0 0 auto; display: flex; flex-direction: row; align-items: baseline; gap: 8px; font-family: var(--mono); white-space: nowrap; }
+.tray-title > span { font-size: 8.5px; font-weight: 700; letter-spacing: .11em; color: #415047; }
+.tray-title b { font-size: 7px; font-weight: 600; letter-spacing: .05em; color: #7b857c; font-variant-numeric: tabular-nums; }
+.tray-items { width: 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 3px; pointer-events: auto; }
+.electron-chip { display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 5px 0 3px; border: 1px solid #cbc4b5; border-radius: 6px; background: rgba(255, 252, 244, .72); color: #23372d; cursor: pointer; transition: opacity .16s, border-color .16s, background .16s, box-shadow .16s, transform .16s; }
+.electron-chip:hover { background: #fffaf0; border-color: #345246; transform: translateY(-1px); }
+.electron-chip svg { width: 17px; height: 17px; flex: 0 0 auto; color: var(--electro); }
+.electron-chip .forma-electron { fill: currentColor; stroke: none; }
+.electron-chip .chip-id { font-family: var(--mono); font-size: 7.5px; font-weight: 600; letter-spacing: .005em; color: #314239; font-variant-numeric: tabular-nums; }
+.electron-chip.is-future { opacity: .48; cursor: pointer; }
+.electron-chip.is-future:hover { opacity: .8; transform: translateY(-1px); background: #fffaf0; border-color: #6c8777; }
+.electron-chip.is-active { opacity: 1; border-color: var(--electro); background: #fffcf4; box-shadow: 0 0 0 2px color-mix(in srgb, var(--electro) 16%, transparent); }
+.electron-chip.is-active .chip-id { color: #10241e; font-weight: 700; }
+.electron-chip.is-complete { opacity: .8; }
+.electron-chip.is-complete:hover { opacity: 1; }
+.electron-chip.seleccionado { opacity: 1; border-color: #10241e; background: #fffcf4; box-shadow: 0 0 0 2px rgba(16, 36, 30, .14); transform: translateY(-1px); }
+.gesto { position: absolute; z-index: 3; left: 50%; bottom: 123px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 8px; letter-spacing: .1em; color: #7c837a; white-space: nowrap; pointer-events: none; opacity: .9; }
+.gesto span { width: 5px; height: 5px; background: #a2a196; border-radius: 50%; box-shadow: 0 0 0 3px rgba(162,161,150,.15); }
+
+.edge .flujo-halo { fill: none; stroke: transparent; stroke-width: 18; pointer-events: stroke; cursor: pointer; }
+.edge .flujo-base { fill: none; stroke: #9ca59d; stroke-width: 1.7; stroke-linecap: round; transition: stroke .16s, stroke-width .16s; }
+.edge:hover .flujo-base { stroke: #4e665a; }
+.edge.is-active .flujo-base { stroke: var(--naranja); stroke-width: 2.2; marker-end: url(#flecha-activa); }
+.edge.is-traversed .flujo-base { stroke: #51695d; }
+.edge.tipo-retorno:not(.is-active) .flujo-base { stroke: #3f8478; stroke-dasharray: 5 4; }
+.edge.tipo-error:not(.is-active) .flujo-base { stroke: #b4234d; stroke-dasharray: 2 4; }
+.edge.tipo-bucle:not(.is-active) .flujo-base,
+.edge.tipo-recursion:not(.is-active) .flujo-base { stroke: #6d28d9; }
+.edge.tipo-paralelo:not(.is-active) .flujo-base { stroke: #b45309; stroke-dasharray: 7 3; }
+.edge.tipo-error.is-active .flujo-base { stroke: #be123c; }
+
+.edge-label { cursor: pointer; }
+.edge-label .pill { fill: #f5f1e8; stroke: #d4cdbe; stroke-width: 1; transition: fill .16s, stroke .16s; }
+.edge-label text { font-family: var(--mono); font-size: 8.7px; font-weight: 600; letter-spacing: .025em; fill: #59675e; pointer-events: none; }
+.edge-label:hover .pill { fill: #fffaf0; stroke: #263c31; }
+.edge-label.is-active .pill { fill: #fff0e4; stroke: #e88a60; }
+.edge-label.is-active text { fill: #a63b17; }
+
+.ficha { cursor: pointer; outline: none; }
+.ficha .pulso { fill: none; stroke: var(--acento); stroke-width: 1; opacity: 0; pointer-events: none; }
+.ficha.is-active .pulso { animation: latido 1.35s ease-out infinite; }
+@keyframes latido { 0% { opacity: .65; stroke-width: 1; } 100% { opacity: 0; stroke-width: 12; } }
+.ficha .sombra { fill: #10241e; opacity: .09; }
+.ficha .tarjeta { fill: #fffcf6; stroke: #c7c0b1; stroke-width: 1.15; transition: stroke .16s, fill .16s; }
+.ficha:hover .tarjeta { stroke: #345246; }
+.ficha:focus-visible .tarjeta { stroke: #f25c2a; stroke-width: 2.2; }
+.ficha.is-selected .tarjeta { stroke: var(--tinta); stroke-width: 2; }
+.ficha.is-selected .sombra { opacity: .18; }
+.ficha.is-done .tarjeta { stroke: var(--acento); stroke-width: 1.55; }
+.ficha.is-done .sombra { opacity: .12; }
+.ficha.is-active .tarjeta { stroke: var(--acento); stroke-width: 2.2; fill: #ffffff; }
+.ficha.is-active .sombra { opacity: .16; }
+.ficha .tab { fill: var(--acento); }
+.ficha .rol { font-family: var(--mono); font-size: 7.5px; font-weight: 700; letter-spacing: .095em; fill: #6e786f; }
+.ficha .nombre { font-family: var(--sans); font-size: 15px; font-weight: 700; letter-spacing: -.015em; fill: #1b2c23; }
+.ficha .id { font-family: var(--mono); font-size: 8.5px; fill: #8a9189; letter-spacing: .015em; }
+.ficha.is-active .id { fill: var(--acento); }
+.token { cursor: pointer; outline: none; }
+.token .halo { fill: var(--electro); opacity: .17; transition: opacity .15s; }
+.token .forma-electron { fill: var(--electro); stroke: #fffaf0; stroke-width: 1.35; stroke-linejoin: round; }
+.token:hover .halo { opacity: .29; }
+.token:hover .forma-electron, .token:focus-visible .forma-electron { stroke: #10241e; stroke-width: 1.45; }
+.token.is-selected .halo { opacity: .32; }
+.token.is-selected .forma-electron { stroke: #10241e; stroke-width: 1.45; }
+.token .anillo-electron { fill: none; stroke: var(--electro); stroke-width: 1.3; stroke-linecap: round; stroke-dasharray: 2.2 3.1; transform-box: fill-box; transform-origin: center; animation: giro-electron 5s linear infinite; }
+@keyframes giro-electron { to { transform: rotate(360deg); } }
+.token .anillo-error { fill: none; stroke: #e11d48; stroke-width: 1.6; stroke-dasharray: 2 2; }
+.token.error .halo { fill: #e11d48; opacity: .19; }
+.token.error .forma-electron { stroke: #be123c; stroke-width: 1.6; }
+.flujo-etiqueta-num { font-family: var(--mono); }
+
+/* Panel de reproducción */
+.dock {
+  position: absolute; z-index: 10; bottom: 19px; left: 50%; transform: translateX(-50%);
+  width: min(710px, calc(100% - 34px)); padding: 13px 15px 10px;
+  color: #f5f0e3; background: var(--tinta);
+  border: 1px solid #304d41; border-radius: 14px;
+  box-shadow: 0 13px 30px rgba(22, 39, 31, .22), 0 2px 0 rgba(6, 18, 13, .35);
+}
+.dock-main { display: flex; align-items: center; gap: 10px; }
+.play { flex: 0 0 auto; width: 35px; height: 35px; border: 0; border-radius: 50%; background: var(--naranja); color: #24150e; display: grid; place-items: center; cursor: pointer; transition: transform .15s, filter .15s; }
+.play:hover { filter: brightness(1.08); transform: scale(1.04); }
+.play svg { width: 17px; height: 17px; fill: currentColor; }
+.reset { flex: 0 0 auto; width: 29px; height: 29px; border: 1px solid #466255; border-radius: 50%; background: transparent; color: #d4e2d9; display: grid; place-items: center; cursor: pointer; transition: background .15s; }
+.reset:hover { background: #233e33; }
+.reset svg { width: 16px; height: 16px; }
+.timeline-wrap { flex: 1; min-width: 0; margin-left: 4px; }
+input[type="range"] { --progreso: 0%; -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 17px; margin: 0; background: transparent; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 3px; border-radius: 4px; background: linear-gradient(90deg, var(--naranja) var(--progreso), #466054 var(--progreso)); }
+input[type="range"]::-moz-range-track { height: 3px; border-radius: 4px; background: #466054; }
+input[type="range"]::-moz-range-progress { height: 3px; border-radius: 4px; background: var(--naranja); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 11px; height: 11px; margin-top: -4px; border: 2px solid var(--tinta); border-radius: 50%; background: #ffe8d9; box-shadow: 0 0 0 1px #f7b08e; }
+input[type="range"]::-moz-range-thumb { width: 9px; height: 9px; border: 2px solid var(--tinta); border-radius: 50%; background: #ffe8d9; }
+input[type="range"]:disabled { opacity: .5; cursor: default; }
+.timeline-labels { display: flex; justify-content: space-between; margin-top: 3px; font-family: var(--mono); font-size: 9px; color: #b9cfc0; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+#clock { color: #ffd4be; }
+.dock-foot { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #2c473b; }
+.speeds { display: flex; align-items: center; gap: 4px; }
+.speeds > span { font-family: var(--mono); font-size: 7.5px; letter-spacing: .1em; color: #85a393; margin-right: 4px; }
+.speeds button { min-width: 29px; height: 19px; padding: 0 5px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: #9eb6a8; font-family: var(--mono); font-size: 8.5px; cursor: pointer; transition: background .15s, color .15s; }
+.speeds button:hover { color: #f5f0e3; background: #294438; }
+.speeds button.activo { color: #1d1d15; background: #f2c36c; font-weight: 700; }
+.speeds button:disabled { opacity: .3; cursor: default; }
+.speed-custom { display: inline-flex; align-items: center; gap: 2px; margin-left: 3px; color: #9eb6a8; font-family: var(--mono); font-size: 8.5px; }
+.speed-custom input { appearance: textfield; -moz-appearance: textfield; width: 44px; height: 19px; padding: 0 3px; border: 1px solid #4b6659; border-radius: 4px; background: #1a3028; color: #ffe8d9; font: inherit; font-variant-numeric: tabular-nums; text-align: right; outline: none; }
+.speed-custom input::-webkit-inner-spin-button, .speed-custom input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.speed-custom input:focus-visible { border-color: #f2c36c; box-shadow: 0 0 0 2px rgba(242, 195, 108, .16); }
+.speed-custom input:disabled { opacity: .3; cursor: default; }
+.dock-note { font-size: 9.5px; color: #9cb5a7; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dock.modo-vivo .play, .dock.modo-vivo .reset { opacity: .35; cursor: default; }
+.dock.modo-vivo .dock-note { color: #8ee0c2; }
+
+/* Inspector */
+.inspector {
+  min-height: 0; overflow-y: auto;
+  padding: 25px 24px 22px;
+  color: #f3eddf; background-color: var(--tinta);
+  background-image: linear-gradient(165deg, rgba(69, 114, 94, .18) 0%, transparent 31%), radial-gradient(rgba(255,255,255,.07) .6px, transparent .7px);
+  background-size: auto, 8px 8px;
+  border-left: 1px solid #081611;
+  scrollbar-width: thin; scrollbar-color: #3c5d4d transparent;
+}
+.insp-top { display: flex; align-items: center; gap: 9px; font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: .12em; color: #a6c2b1; white-space: nowrap; }
+.insp-top .num { font-size: 10px; }
+.insp-line { height: 1px; background: #355142; flex: 1; margin-left: 3px; }
+.insp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 25px; margin-bottom: 10px; }
+.insp-id { font-family: var(--mono); font-size: 10px; color: #9db6a6; word-break: break-all; }
+.insp-rol { font-family: var(--mono); font-size: 7.5px; font-weight: 700; letter-spacing: .08em; color: var(--acento); background: color-mix(in srgb, var(--acento) 16%, transparent); border: 1px solid color-mix(in srgb, var(--acento) 46%, transparent); border-radius: 4px; padding: 3px 6px; }
+.insp-nombre { margin: 0 0 12px; font-family: var(--serif); font-size: clamp(30px, 2.45vw, 37px); line-height: 1.01; letter-spacing: -.04em; font-weight: 700; color: #fff9ed; text-wrap: balance; }
+.insp-explica { margin: 0; font-size: 13px; line-height: 1.56; color: #c2d2c5; }
+.insp-seccion { margin-top: 21px; padding-top: 14px; border-top: 1px solid #2d473b; }
+.insp-seccion h3 { margin: 0 0 9px; display: flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 8.5px; font-weight: 700; letter-spacing: .11em; color: #91b09e; }
+.insp-seccion h3::before { content: ""; width: 11px; height: 1px; background: var(--naranja); display: inline-block; }
+.insp-seccion p { margin: 0; font-size: 12.3px; line-height: 1.58; color: #e0e6dd; }
+.contrato { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 15px; }
+.contrato div { padding: 9px 10px 10px; border: 1px solid #335144; border-radius: 6px; background: rgba(255,255,255,.025); min-width: 0; }
+.contrato span { display: block; margin-bottom: 4px; font-family: var(--mono); font-size: 7.5px; letter-spacing: .1em; color: #7fa38e; }
+.contrato b { display: block; font-size: 10.5px; font-weight: 500; line-height: 1.35; color: #f3eddf; overflow-wrap: anywhere; }
+.fuente { display: flex; align-items: flex-start; gap: 7px; font-family: var(--mono); font-size: 10px; line-height: 1.45; color: #c8d5cb; }
+.fuente .flechita { color: var(--naranja); }
+.fuente code { padding: 0; background: transparent; color: inherit; overflow-wrap: anywhere; font-size: 10px; }
+.conexiones { display: flex; flex-direction: column; gap: 5px; }
+.conexion { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 8px; border: 1px solid transparent; border-radius: 6px; text-align: left; background: rgba(255,255,255,.035); cursor: pointer; transition: background .15s, border-color .15s; }
+.conexion:hover { background: rgba(255,255,255,.085); border-color: #4a6b59; }
+.conexion .dir { flex: 0 0 auto; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #254337; color: var(--conexo, #8ee0c2); font-family: var(--mono); font-size: 12px; }
+.conexion .c-texto { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.conexion b { font-size: 10.8px; font-weight: 600; color: #f3eddf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conexion small { font-family: var(--mono); font-size: 8px; color: #8ba897; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.metricas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 21px; padding: 12px 0 11px; border-top: 1px solid #2d473b; border-bottom: 1px solid #2d473b; }
+.metricas div { display: flex; flex-direction: column; gap: 4px; padding-left: 10px; border-left: 1px solid #2d473b; }
+.metricas div:first-child { padding-left: 0; border-left: 0; }
+.metricas span { font-family: var(--mono); font-size: 7.5px; letter-spacing: .1em; color: #8ba897; }
+.metricas b { font-family: var(--mono); font-size: 19px; font-weight: 500; line-height: 1.1; color: #f6e8d2; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.metricas b.error { color: #ff9eb3; }
+.ultima { margin: 11px 0 0; min-height: 31px; font-size: 10.5px; line-height: 1.45; color: #b1c9b9; text-wrap: pretty; }
+.ultima strong { color: #f6d3b9; font-weight: 500; }
+.registro { display: flex; flex-direction: column; gap: 1px; max-height: 180px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3c5d4d transparent; padding-right: 2px; }
+.reg-item { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: baseline; column-gap: 7px; padding: 5px 0; border-bottom: 1px dashed #2d473b; }
+.reg-item:last-child { border-bottom: 0; }
+.reg-punto { width: 5px; height: 5px; border-radius: 50%; background: #78b49b; transform: translateY(-1px); }
+.reg-item.error .reg-punto { background: #fb7185; }
+.reg-item .reg-nombre { font-size: 10.2px; line-height: 1.35; color: #d6e0d6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reg-item .reg-meta { font-family: var(--mono); font-size: 8px; color: #88a591; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.reg-vacio { font-size: 10.5px; color: #789282; padding: 6px 0 2px; font-style: italic; }
+
+/* Inspector de un electrón */
+.electron-hero { display: flex; align-items: center; gap: 11px; margin-top: 25px; margin-bottom: 11px; }
+.electron-emblema { flex: 0 0 auto; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%; color: var(--electro); background: color-mix(in srgb, var(--electro) 13%, #fffaf0); border: 1px solid color-mix(in srgb, var(--electro) 40%, #fffaf0); box-shadow: 0 0 0 3px color-mix(in srgb, var(--electro) 12%, transparent), 0 4px 10px rgba(0, 0, 0, .22); }
+.electron-emblema svg { width: 40px; height: 40px; }
+.electron-emblema .forma-electron { fill: currentColor; stroke: #fffaf0; stroke-width: .65; stroke-linejoin: round; }
+.electron-titulo { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.electron-kicker { font-family: var(--mono); font-size: 7.5px; font-weight: 700; letter-spacing: .13em; color: #91b09e; }
+.electron-id { margin: 0; font-family: var(--serif); font-size: 35px; line-height: 1; letter-spacing: -.035em; font-weight: 700; color: #fff9ed; font-variant-numeric: tabular-nums; }
+.electron-badge { margin-left: auto; flex: 0 0 auto; padding: 4px 7px; border: 1px solid #3b5648; border-radius: 12px; background: #1c332a; color: #a7bcaf; font-family: var(--mono); font-size: 7px; font-weight: 700; letter-spacing: .075em; white-space: nowrap; }
+.electron-badge.fase-en-vuelo { color: #25190e; background: #f2c36c; border-color: #f2c36c; box-shadow: 0 0 0 3px rgba(242, 195, 108, .13); }
+.electron-badge.fase-completado { color: #09251c; background: #8ee0c2; border-color: #8ee0c2; }
+.electron-badge.error { color: #ffe4ea; background: #7f1d3a; border-color: #fb7185; box-shadow: 0 0 0 3px rgba(251, 113, 133, .12); }
+.electron-ruta-hoy { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 7px; font-size: 12.8px; line-height: 1.5; color: #c2d2c5; }
+.electron-nombre-ruta { font-weight: 650; color: #fff5e5; }
+.electron-nombre-ruta.destino { color: color-mix(in srgb, var(--electro) 48%, #fff); }
+.electron-flecha-ruta { font-family: var(--mono); color: var(--naranja); }
+.electron-progreso { display: flex; flex-direction: column; gap: 10px; }
+.electron-pista { height: 7px; border-radius: 99px; background: #263f35; overflow: hidden; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .24); }
+.electron-barra { display: block; width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--electro) 45%, #fffaf0), color-mix(in srgb, var(--electro) 72%, #ffe1a0)); transition: width .09s linear; }
+.electron-resumen { margin: 0; font-size: 12px; line-height: 1.52; color: #d3dfd5; text-wrap: pretty; }
+.electron-identidad { display: flex; flex-direction: column; gap: 5px; }
+.electron-dato { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border: 1px solid #335144; border-radius: 6px; background: rgba(255, 255, 255, .025); min-width: 0; }
+.electron-dato-icono { flex: 0 0 auto; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: #fffaf0; color: var(--electro); }
+.electron-dato-icono svg { width: 24px; height: 24px; }
+.electron-dato-icono .forma-electron { fill: currentColor; stroke: none; }
+.electron-muestra { flex: 0 0 auto; width: 14px; height: 14px; margin: 7px; border-radius: 50%; background: var(--electro); box-shadow: 0 0 0 3px #fffaf0; }
+.electron-dato-texto { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.electron-dato-texto small { font-family: var(--mono); font-size: 7.3px; font-weight: 600; letter-spacing: .085em; color: #8ba897; }
+.electron-dato-texto b { font-size: 11.5px; font-weight: 600; line-height: 1.3; color: #f3eddf; }
+.electron-conexion .dir { background: #fffaf0; color: var(--conexo); font-weight: 700; }
+.electron-conexion b { color: #fff5e5; }
+.electron-metricas { margin-top: 21px; }
+.electron-metricas b { font-size: 16px; letter-spacing: -.025em; }
+.electron-huella { margin: 13px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: 8px; color: #7f9c8a; }
+.electron-huella code { min-width: 0; padding: 0; background: transparent; color: #a9c2b1; font-size: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 155px; }
+
+.aviso { position: fixed; z-index: 50; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; padding: 10px 16px; border-radius: 8px; background: #10241e; color: #fff8ed; border: 1px solid #486555; box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 12px; transition: opacity .25s, transform .25s; }
+.aviso.visible { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 1180px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 300px; }
+  .rail { display: none; }
+  .top-tagline { display: none; }
+}
+@media (max-width: 820px) {
+  body { overflow: auto; }
+  .app { height: auto; min-height: 100%; }
+  .layout { display: flex; flex-direction: column; }
+  .stage { height: 68vh; min-height: 470px; }
+  .inspector { overflow-y: visible; }
+  .dock-foot { gap: 8px; }
+  .dock-note { font-size: 8px; }
+  .topbar { padding: 0 15px; }
+  .top-actions { gap: 5px; }
+  .source-pill { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 38 30" aria-hidden="true">
+          <path d="M6 21 L18 8 L32 19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M18 8 L25 25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".45"/>
+          <path d="M 7.8 18.56 Q 8.44 18.56 8.44 19.2 L 8.44 22.8 Q 8.44 23.44 7.8 23.44 L 4.2 23.44 Q 3.56 23.44 3.56 22.8 L 3.56 19.2 Q 3.56 18.56 4.2 18.56 Z" fill="#f25c2a"/>
+          <path d="M 17.82 4.37 Q 18 3.95 18.18 4.37 L 18.92 6.08 Q 19.1 6.49 19.55 6.53 L 21.4 6.71 Q 21.85 6.75 21.51 7.05 L 20.11 8.28 Q 19.77 8.58 19.87 9.02 L 20.28 10.84 Q 20.38 11.28 19.99 11.05 L 18.39 10.09 Q 18 9.86 17.61 10.09 L 16.01 11.05 Q 15.62 11.28 15.72 10.84 L 16.13 9.02 Q 16.23 8.58 15.89 8.28 L 14.49 7.05 Q 14.15 6.75 14.6 6.71 L 16.45 6.53 Q 16.9 6.49 17.08 6.08 Z" fill="currentColor"/>
+          <path d="M 31.47 15.61 Q 32 15.3 32.53 15.61 L 34.68 16.84 Q 35.2 17.15 35.2 17.76 L 35.2 20.24 Q 35.2 20.85 34.68 21.16 L 32.53 22.39 Q 32 22.7 31.47 22.39 L 29.32 21.16 Q 28.8 20.85 28.8 20.24 L 28.8 17.76 Q 28.8 17.15 29.32 16.84 Z" fill="#8ee0c2"/>
+          <path d="M 24.63 22.62 Q 25 22.25 25.37 22.62 L 27.38 24.63 Q 27.75 25 27.38 25.37 L 25.37 27.38 Q 25 27.75 24.63 27.38 L 22.62 25.37 Q 22.25 25 22.62 24.63 Z" fill="currentColor" opacity=".7"/>
+        </svg>
+        <span class="brand-name">MagataGraph</span>
+        <span class="version" id="version">v0.1</span>
+      </div>
+      <div class="top-tagline">Entiende el sistema. Míralo trabajar.</div>
+      <div class="top-actions">
+        <span class="mode-pill" id="modo"><i></i><span id="modo-texto">GRABACIÓN</span></span>
+        <span class="source-pill">sistema.md</span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="rail" aria-label="Resumen del mapa">
+        <div class="eyebrow"><span class="num">01</span> MAPA SEMÁNTICO</div>
+        <h1 id="titulo"></h1>
+        <p class="resumen" id="resumen"></p>
+
+        <div class="stats">
+          <div><strong id="num-bloques">0</strong><span>bloques</span></div>
+          <div><strong id="num-flujos">0</strong><span>flujos</span></div>
+          <div><strong id="num-tramos">0</strong><span>tramos</span></div>
+        </div>
+
+        <div class="rail-section-title"><span>BLOQUES</span><span class="tenue">toca uno para inspeccionar</span></div>
+        <nav class="block-list" id="lista-bloques" aria-label="Bloques del sistema"></nav>
+
+        <div class="how">
+          <div class="rail-section-title"><span>EL MÉTODO</span><span class="tenue">tres capas</span></div>
+          <ol>
+            <li>
+              <span class="step-n">1</span>
+              <div><b>Describe.</b><span>Un bloque es un encabezado y unas viñetas en <code>sistema.md</code>.</span></div>
+            </li>
+            <li>
+              <span class="step-n">2</span>
+              <div><b>Instrumenta.</b><span>Una función real se marca con <code>@rt.bloque("id")</code>.</span></div>
+            </li>
+            <li>
+              <span class="step-n">3</span>
+              <div><b>Observa.</b><span>La traza se vuelve puntos que viajan por el mapa.</span></div>
+            </li>
+          </ol>
+        </div>
+        <div class="rail-footer"><span class="mini-dot"></span> Prototipo local · Python + SVG · HTML único</div>
+      </aside>
+
+      <section class="stage" id="stage" aria-label="Mapa animado del sistema">
+        <div class="stage-head">
+          <div class="stage-title"><span class="num">02</span><span>EL SISTEMA EN MOVIMIENTO</span></div>
+          <div class="stage-tools" aria-label="Controles de cámara">
+            <button id="zoom-out" type="button" aria-label="Alejar">−</button>
+            <span id="zoom-valor">100%</span>
+            <button id="zoom-in" type="button" aria-label="Acercar">+</button>
+            <button id="zoom-fit" type="button" class="ancho">CENTRAR</button>
+          </div>
+        </div>
+
+        <div class="electron-tray" id="bandeja-electrones" aria-label="Electrones de la grabación">
+          <div class="tray-title"><span>ELECTRONES</span><b id="electron-conteo">00 EN VUELO</b></div>
+          <div class="tray-items" id="lista-electrones" role="group" aria-label="Selecciona un electrón para inspeccionarlo"></div>
+        </div>
+
+        <svg id="mapa" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grafo de bloques y flujos"></svg>
+
+        <div class="gesto"><span></span> ARRASTRA PARA MOVER · RUEDA PARA ACERCAR</div>
+
+        <div class="dock" id="dock">
+          <div class="dock-main">
+            <button id="play" class="play" type="button" aria-label="Pausar grabación">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path id="play-icon" d="M6 4h3v12H6zM11 4h3v12h-3z"/></svg>
+            </button>
+            <button id="reset" class="reset" type="button" aria-label="Reiniciar grabación" title="Reiniciar">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.7 7.1A6.5 6.5 0 1 1 3.6 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.5 3.5v4h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="timeline-wrap">
+              <input id="timeline" type="range" min="0" max="1000" value="0" step="1" aria-label="Posición de la grabación">
+              <div class="timeline-labels"><span id="clock">0.00 s</span><span id="total">0.00 s</span></div>
+            </div>
+          </div>
+          <div class="dock-foot">
+            <div class="speeds" role="group" aria-label="Velocidad de reproducción">
+              <span>VELOCIDAD</span>
+              <button type="button" data-speed="0.5">0.5×</button>
+              <button type="button" data-speed="1" class="activo">1×</button>
+              <button type="button" data-speed="2">2×</button>
+              <button type="button" data-speed="4">4×</button>
+              <label class="speed-custom" title="Escribe una velocidad entre 0.1× y 20×">
+                <input id="velocidad" type="number" min="0.1" max="20" step="any" value="1" inputmode="decimal" aria-label="Velocidad personalizada de la grabación">
+                <i aria-hidden="true">×</i>
+              </label>
+            </div>
+            <span class="dock-note" id="dock-nota">Reproduciendo la última grabación</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="inspector" id="inspector" aria-label="Inspector del bloque o electrón seleccionado">
+        <div class="insp-top"><span class="num">03</span> INSPECTOR <span class="insp-line"></span></div>
+        <div id="inspector-contenido"></div>
+      </aside>
+    </main>
+  </div>
+  <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+  <script id="datos" type="application/json">{"titulo":"MagataGraph · flujos de control","resumen":"Ramas, bucles, recursión, errores, async e hilos en un mismo mapa. Cada arista lleva un tipo; cada electrón muestra qué camino tomó el programa.","bloques":[{"id":"rama.decidir","etiqueta":"Decidir compra","rol":"decisión","explica":"Un if/elif/else solo recorre la rama que realmente se ejecuta.","hace":"Si el monto es menor o igual a 50 llama a Aprobar; si no, a Rechazar.","recibe":"monto","devuelve":"decisión de la compra","fuente":"ejemplos/control/app.py","color":"#c2410c","x":36.0,"y":120.0,"extra":{}},{"id":"rama.aprobar","etiqueta":"Aprobar compra","rol":"rama sí","explica":"Esta hoja solo se enciende cuando se toma el camino aprobado.","hace":"Devuelve la compra aprobada y retorna el control a Decidir.","recibe":"monto","devuelve":"compra aprobada","fuente":"ejemplos/control/app.py","color":"#0f766e","x":300.0,"y":34.0,"extra":{}},{"id":"rama.rechazar","etiqueta":"Rechazar compra","rol":"rama no","explica":"La rama alternativa no se ejecuta en la misma llamada que Aprobar.","hace":"Devuelve la compra rechazada y retorna el control a Decidir.","recibe":"monto","devuelve":"compra rechazada","fuente":"ejemplos/control/app.py","color":"#b4234d","x":300.0,"y":190.0,"extra":{}},{"id":"ciclo.iterar","etiqueta":"Iterar con corte","rol":"bucle","explica":"for, continue y break se ven como llamadas repetidas y un final temprano.","hace":"Salta la vuelta 1 con continue; atiende las vueltas 0, 2 y 3; corta con break.","recibe":"rango de seis valores","devuelve":"suma de las vueltas atendidas","fuente":"ejemplos/control/app.py","color":"#6d28d9","x":550.0,"y":120.0,"extra":{}},{"id":"ciclo.cuerpo","etiqueta":"Atender vuelta","rol":"cuerpo","explica":"Cada invocación recibe un electrón nuevo y vuelve al bucle al terminar.","hace":"Multiplica la vuelta por diez; no se llama cuando continue la salta.","recibe":"número de vuelta","devuelve":"vuelta multiplicada por diez","fuente":"ejemplos/control/app.py","color":"#7c3aed","x":824.0,"y":120.0,"extra":{}},{"id":"rec.factorial","etiqueta":"Factorial recursivo","rol":"recursión","explica":"La función se llama a sí misma; cada nivel usa la misma arista de recursión.","hace":"Multiplica n por factorial(n-1) hasta llegar al caso base n<=1.","recibe":"n","devuelve":"factorial de n","fuente":"ejemplos/control/app.py","color":"#0369a1","x":1060.0,"y":72.0,"extra":{}},{"id":"error.llamar","etiqueta":"Intentar y recuperar","rol":"manejo de error","explica":"El try recibe un retorno de error; el except se recupera y continúa.","hace":"Llama a la pasarela; si lanza PasarelaCaida, llama al respaldo.","recibe":"petición","devuelve":"respuesta de la pasarela o del respaldo","fuente":"ejemplos/control/app.py","color":"#0f766e","x":36.0,"y":444.0,"extra":{}},{"id":"error.riesgo","etiqueta":"Pasarela externa","rol":"puede fallar","explica":"Termina con excepción; su electrón de llamada se marca en error.","hace":"Lanza PasarelaCaida después de una espera breve.","recibe":"petición","devuelve":"excepción PasarelaCaida","fuente":"ejemplos/control/app.py","color":"#be123c","x":300.0,"y":360.0,"extra":{}},{"id":"error.respaldo","etiqueta":"Usar respaldo","rol":"recuperación","explica":"El padre atrapa el error y sigue por este camino alternativo.","hace":"Devuelve una respuesta desde la caché local.","recibe":"petición","devuelve":"respuesta de respaldo","fuente":"ejemplos/control/app.py","color":"#0f766e","x":300.0,"y":520.0,"extra":{}},{"id":"async.lanzar","etiqueta":"Lanzar en paralelo","rol":"async","explica":"asyncio.gather abre dos hijos que avanzan al mismo tiempo.","hace":"Espera a que terminen Tarea A y Tarea B; sus recorridos se solapan.","recibe":"ninguna entrada","devuelve":"lista con A y B","fuente":"ejemplos/control/app.py","color":"#7c3aed","x":550.0,"y":444.0,"extra":{}},{"id":"async.tarea_a","etiqueta":"Tarea A lenta","rol":"tarea async","explica":"Es la hija que tarda más; su retorno llega después del de B.","hace":"Espera 260 ms de forma asíncrona sin bloquear a su hermana.","recibe":"nada","devuelve":"letra A","fuente":"ejemplos/control/app.py","color":"#0891b2","x":824.0,"y":350.0,"extra":{}},{"id":"async.tarea_b","etiqueta":"Tarea B rápida","rol":"tarea async","explica":"Avanza en paralelo con A y devuelve su resultado primero.","hace":"Espera 120 ms de forma asíncrona.","recibe":"nada","devuelve":"letra B","fuente":"ejemplos/control/app.py","color":"#2563eb","x":824.0,"y":520.0,"extra":{}},{"id":"hilo.lanzar","etiqueta":"Lanzar tres hilos","rol":"hilos","explica":"rt.en_hilo hereda el padre y conserva la trazabilidad entre hilos.","hace":"Lanza tres obreros y hace join; el mismo tramo lleva tres electrones.","recibe":"ninguna entrada","devuelve":"tres resultados","fuente":"ejemplos/control/app.py","color":"#b45309","x":1060.0,"y":400.0,"extra":{}},{"id":"hilo.trabajar","etiqueta":"Trabajar en un hilo","rol":"obrero","explica":"Cada hilo es un hijo independiente del lanzador; todos vuelven a él.","hace":"Duerme un tiempo distinto y devuelve el cuadrado de su índice.","recibe":"índice 0, 1 o 2","devuelve":"índice al cuadrado","fuente":"ejemplos/control/app.py","color":"#d97706","x":1060.0,"y":566.0,"extra":{}}],"flujos":[{"id":"flujo-1","desde":"rama.decidir","hasta":"rama.aprobar","tipo":"rama","etiqueta":"aprobada","explica":"Camino verdadero del if.","dato":"monto <= 50","ms":260,"extra":{}},{"id":"flujo-2","desde":"rama.aprobar","hasta":"rama.decidir","tipo":"retorno","etiqueta":"resultado","explica":"Vuelve al decidor después de aprobar.","dato":"compra aprobada","ms":230,"extra":{}},{"id":"flujo-3","desde":"rama.decidir","hasta":"rama.rechazar","tipo":"rama","etiqueta":"rechazada","explica":"Camino falso del if.","dato":"monto > 50","ms":260,"extra":{}},{"id":"flujo-4","desde":"rama.rechazar","hasta":"rama.decidir","tipo":"retorno","etiqueta":"resultado","explica":"Vuelve al decidor después de rechazar.","dato":"compra rechazada","ms":230,"extra":{}},{"id":"flujo-5","desde":"ciclo.iterar","hasta":"ciclo.cuerpo","tipo":"bucle","etiqueta":"cada vuelta","explica":"Se reutiliza en cada iteración; no se dispara en continue.","dato":"siguiente número","ms":230,"extra":{}},{"id":"flujo-6","desde":"ciclo.cuerpo","hasta":"ciclo.iterar","tipo":"retorno","etiqueta":"vuelve","explica":"Retorno de cada iteración antes de la siguiente o del break.","dato":"valor de la vuelta","ms":190,"extra":{}},{"id":"flujo-7","desde":"rec.factorial","hasta":"rec.factorial","tipo":"recursion","etiqueta":"n-1","explica":"Autoenlace recursivo mientras n sea mayor que uno.","dato":"n-1","ms":260,"extra":{}},{"id":"flujo-8","desde":"rec.factorial","hasta":"rec.factorial","tipo":"retorno","etiqueta":"factorial","explica":"Cada nivel devuelve el resultado hacia su invocador anterior.","dato":"resultado del nivel","ms":230,"extra":{}},{"id":"flujo-9","desde":"error.llamar","hasta":"error.riesgo","tipo":"llamada","etiqueta":"intentar","explica":"El try delega en la operación que puede fallar.","dato":"petición","ms":280,"extra":{}},{"id":"flujo-10","desde":"error.riesgo","hasta":"error.llamar","tipo":"error","etiqueta":"excepción","explica":"La llamada regresa fallida; el electrón de ida se marca en error.","dato":"PasarelaCaida","ms":300,"extra":{}},{"id":"flujo-11","desde":"error.llamar","hasta":"error.respaldo","tipo":"llamada","etiqueta":"except","explica":"El manejador de excepciones elige el camino de recuperación.","dato":"petición","ms":260,"extra":{}},{"id":"flujo-12","desde":"error.respaldo","hasta":"error.llamar","tipo":"retorno","etiqueta":"respuesta","explica":"La recuperación termina normalmente.","dato":"respuesta de respaldo","ms":240,"extra":{}},{"id":"flujo-13","desde":"async.lanzar","hasta":"async.tarea_a","tipo":"paralelo","etiqueta":"gather","explica":"Primer hijo concurrente; tarda más.","dato":"corrutina A","ms":300,"extra":{}},{"id":"flujo-14","desde":"async.tarea_a","hasta":"async.lanzar","tipo":"retorno","etiqueta":"A lista","explica":"Retorno de la tarea lenta.","dato":"A","ms":240,"extra":{}},{"id":"flujo-15","desde":"async.lanzar","hasta":"async.tarea_b","tipo":"paralelo","etiqueta":"gather","explica":"Segundo hijo concurrente; comparte el intervalo con A.","dato":"corrutina B","ms":300,"extra":{}},{"id":"flujo-16","desde":"async.tarea_b","hasta":"async.lanzar","tipo":"retorno","etiqueta":"B lista","explica":"Retorno de la tarea rápida.","dato":"B","ms":240,"extra":{}},{"id":"flujo-17","desde":"hilo.lanzar","hasta":"hilo.trabajar","tipo":"paralelo","etiqueta":"obrero","explica":"Un hilo por cada electrón; el tramo se comparte entre ellos.","dato":"índice","ms":280,"extra":{}},{"id":"flujo-18","desde":"hilo.trabajar","hasta":"hilo.lanzar","tipo":"retorno","etiqueta":"join","explica":"El lanzador espera el join y recibe cada resultado.","dato":"resultado del obrero","ms":240,"extra":{}}],"demo":[{"tipo":"inicio","id":"3eee1b26e7024b31","padre":null,"bloque":"rama.decidir","nombre":"Decidir compra","inicio":1797502296579.499,"hilo":"MainThread","fin":1797502297202.93,"ok":true,"error":null,"duracion":623.430908203125},{"tipo":"inicio","id":"3261afe7ae4542ca","padre":"3eee1b26e7024b31","bloque":"rama.aprobar","nombre":"Aprobar compra","inicio":1797502296860.795,"hilo":"MainThread","fin":1797502296951.532,"ok":true,"error":null,"duracion":90.737060546875},{"tipo":"inicio","id":"1a6f567b1fd145bd","padre":null,"bloque":"rama.decidir","nombre":"Decidir compra","inicio":1797502297203.562,"hilo":"MainThread","fin":1797502297807.122,"ok":true,"error":null,"duracion":603.56005859375},{"tipo":"inicio","id":"7419e8660e4d43ab","padre":"1a6f567b1fd145bd","bloque":"rama.rechazar","nombre":"Rechazar compra","inicio":1797502297484.88,"hilo":"MainThread","fin":1797502297556.062,"ok":true,"error":null,"duracion":71.18212890625},{"tipo":"inicio","id":"85cf3b15ddbc427c","padre":null,"bloque":"ciclo.iterar","nombre":"Iterar con corte","inicio":1797502297807.745,"hilo":"MainThread","fin":1797502299655.418,"ok":true,"error":null,"duracion":1847.6728515625},{"tipo":"inicio","id":"db33260a92884e77","padre":"85cf3b15ddbc427c","bloque":"ciclo.cuerpo","nombre":"Atender vuelta","inicio":1797502298058.889,"hilo":"MainThread","fin":1797502298139.955,"ok":true,"error":null,"duracion":81.066162109375},{"tipo":"inicio","id":"0bb5b4aebd8d4345","padre":"85cf3b15ddbc427c","bloque":"ciclo.cuerpo","nombre":"Atender vuelta","inicio":1797502298590.74,"hilo":"MainThread","fin":1797502298671.46,"ok":true,"error":null,"duracion":80.719970703125},{"tipo":"inicio","id":"257a5292415f41a9","padre":"85cf3b15ddbc427c","bloque":"ciclo.cuerpo","nombre":"Atender vuelta","inicio":1797502299122.318,"hilo":"MainThread","fin":1797502299203.604,"ok":true,"error":null,"duracion":81.285888671875},{"tipo":"inicio","id":"c143843011a345b1","padre":null,"bloque":"rec.factorial","nombre":"Factorial recursivo","inicio":1797502299656.096,"hilo":"MainThread","fin":1797502301546.1,"ok":true,"error":null,"duracion":1890.004150390625},{"tipo":"inicio","id":"47b24b2af6604d31","padre":"c143843011a345b1","bloque":"rec.factorial","nombre":"Factorial recursivo","inicio":1797502299937.395,"hilo":"MainThread","fin":1797502301294.323,"ok":true,"error":null,"duracion":1356.927978515625},{"tipo":"inicio","id":"f22a0a1106334952","padre":"47b24b2af6604d31","bloque":"rec.factorial","nombre":"Factorial recursivo","inicio":1797502300218.219,"hilo":"MainThread","fin":1797502301032.998,"ok":true,"error":null,"duracion":814.779052734375},{"tipo":"inicio","id":"5d978f01c162408b","padre":"f22a0a1106334952","bloque":"rec.factorial","nombre":"Factorial recursivo","inicio":1797502300499.461,"hilo":"MainThread","fin":1797502300781.802,"ok":true,"error":null,"duracion":282.341064453125},{"tipo":"inicio","id":"429fe05c4b24447f","padre":null,"bloque":"error.llamar","nombre":"Intentar y recuperar","inicio":1797502301546.826,"hilo":"MainThread","fin":1797502302891.375,"ok":true,"error":null,"duracion":1344.549072265625},{"tipo":"inicio","id":"0565cb87d03f4e3e","padre":"429fe05c4b24447f","bloque":"error.riesgo","nombre":"Pasarela externa","inicio":1797502301828.086,"hilo":"MainThread","fin":1797502301893.854,"ok":false,"error":"PasarelaCaida: la pasarela no responde","duracion":65.76806640625},{"tipo":"inicio","id":"f03871619d7b4c20","padre":"429fe05c4b24447f","bloque":"error.respaldo","nombre":"Usar respaldo","inicio":1797502302514.538,"hilo":"MainThread","fin":1797502302610.685,"ok":true,"error":null,"duracion":96.14697265625},{"tipo":"inicio","id":"72bd48c90c47431e","padre":null,"bloque":"async.lanzar","nombre":"Lanzar en paralelo","inicio":1797502302893.061,"hilo":"MainThread","fin":1797502303750.606,"ok":true,"error":null,"duracion":857.544921875},{"tipo":"inicio","id":"e94fe73055a44693","padre":"72bd48c90c47431e","bloque":"async.tarea_a","nombre":"Tarea A · lenta","inicio":1797502303223.517,"hilo":"MainThread","fin":1797502303487.65,"ok":true,"error":null,"duracion":264.1328125},{"tipo":"inicio","id":"a8c97037528d48d3","padre":"72bd48c90c47431e","bloque":"async.tarea_b","nombre":"Tarea B · rápida","inicio":1797502303224.151,"hilo":"MainThread","fin":1797502303347.17,"ok":true,"error":null,"duracion":123.01904296875},{"tipo":"inicio","id":"10ecf73d34314546","padre":null,"bloque":"hilo.lanzar","nombre":"Lanzar tres hilos","inicio":1797502303751.955,"hilo":"MainThread","fin":1797502304577.811,"ok":true,"error":null,"duracion":825.85595703125},{"tipo":"inicio","id":"0c0783c4f4b845cb","padre":"10ecf73d34314546","bloque":"hilo.trabajar","nombre":"Trabajar en un hilo","inicio":1797502304064.142,"hilo":"obrero-0","fin":1797502304226.718,"ok":true,"error":null,"duracion":162.575927734375},{"tipo":"inicio","id":"4e85eb74b7d14dad","padre":"10ecf73d34314546","bloque":"hilo.trabajar","nombre":"Trabajar en un hilo","inicio":1797502304064.588,"hilo":"obrero-1","fin":1797502304267.403,"ok":true,"error":null,"duracion":202.815185546875},{"tipo":"inicio","id":"065bf7577de24e71","padre":"10ecf73d34314546","bloque":"hilo.trabajar","nombre":"Trabajar en un hilo","inicio":1797502304065.117,"hilo":"obrero-2","fin":1797502304306.613,"ok":true,"error":null,"duracion":241.49609375}],"dimensiones":{"ancho":1363,"alto":780},"version":"0.4.0"}</script>
+  <script>
+(() => {
+  "use strict";
+
+  const SVG = "http://www.w3.org/2000/svg";
+  const $ = (id) => document.getElementById(id);
+  const DATOS = JSON.parse($("datos").textContent);
+  const ANCHO = DATOS.dimensiones.ancho;
+  const ALTO = DATOS.dimensiones.alto;
+  const BLOQUES = DATOS.bloques || [];
+  const FLUJOS = DATOS.flujos || [];
+  const POR_ID = new Map(BLOQUES.map((b) => [b.id, b]));
+  const CLAVE = (desde, hasta) => desde + "\u0001" + hasta;
+  const limitar = (n, min, max) => Math.max(min, Math.min(max, n));
+  const VELOCIDAD_MIN = 0.1;
+  const VELOCIDAD_MAX = 20;
+  const RADIO_ELECTRON = 9.4;
+
+  /*
+   * Catálogo de siluetas. El índice de cada electrón elige una forma distinta:
+   * primero polígonos y estrellas, después variantes de la misma familia para
+   * que un flujo en vivo largo nunca tenga dos electrones idénticos.
+   */
+  const FORMAS_ELECTRON = [
+    { nombre: "Círculo", tipo: "circulo" },
+    { nombre: "Cuadrado redondeado", lados: 4, giro: 45, esquina: 1.75 },
+    { nombre: "Hexágono redondeado", lados: 6, giro: 0, esquina: 1.55 },
+    { nombre: "Estrella de cinco puntas", lados: 5, estrella: 0.46, giro: 0, esquina: 1.05 },
+    { nombre: "Rombo redondeado", lados: 4, giro: 0, esquina: 1.8 },
+    { nombre: "Triángulo redondeado", lados: 3, giro: 0, esquina: 1.75 },
+    { nombre: "Pentágono redondeado", lados: 5, giro: 0, esquina: 1.65 },
+    { nombre: "Heptágono redondeado", lados: 7, giro: 0, esquina: 1.55 },
+    { nombre: "Octágono redondeado", lados: 8, giro: 22.5, esquina: 1.5 },
+    { nombre: "Estrella de cuatro puntas", lados: 4, estrella: 0.34, giro: 0, esquina: 0.95 },
+    { nombre: "Estrella de seis puntas", lados: 6, estrella: 0.48, giro: 0, esquina: 0.95 },
+    { nombre: "Estrella de siete puntas", lados: 7, estrella: 0.5, giro: 0, esquina: 0.9 },
+    { nombre: "Estrella de ocho puntas", lados: 8, estrella: 0.46, giro: 0, esquina: 0.9 },
+    { nombre: "Estrella ahuecada de cuatro puntas", lados: 4, estrella: 0.2, giro: 0, esquina: 0.78 },
+    { nombre: "Estrella ahuecada de cinco puntas", lados: 5, estrella: 0.27, giro: 0, esquina: 0.82 },
+    { nombre: "Estrella ahuecada de seis puntas", lados: 6, estrella: 0.32, giro: 0, esquina: 0.8 },
+    { nombre: "Estrella ahuecada de ocho puntas", lados: 8, estrella: 0.34, giro: 0, esquina: 0.78 },
+  ];
+
+  function definicionFormaElectron(indice) {
+    const base = FORMAS_ELECTRON[indice % FORMAS_ELECTRON.length];
+    const vuelta = Math.floor(indice / FORMAS_ELECTRON.length);
+    if (vuelta === 0) return { ...base };
+    if (base.tipo === "circulo") {
+      return { ...base, tipo: "ovalo", nombre: `Óvalo redondeado · variante ${vuelta}`, ratio: 0.76 - 0.05 * (vuelta % 4) };
+    }
+    return {
+      ...base,
+      nombre: `${base.nombre} · variante ${vuelta}`,
+      giro: (base.giro || 0) + vuelta * 19,
+      estrella: base.estrella ? limitar(base.estrella - vuelta * 0.025, 0.18, 0.55) : base.estrella,
+      esquina: base.esquina * (vuelta % 2 ? 0.86 : 1),
+    };
+  }
+
+  function rutaRedondeada(puntos, radioEsquina) {
+    const n = puntos.length;
+    const entradas = [];
+    const salidas = [];
+    const fijar = (v) => v.toFixed(2);
+    for (let i = 0; i < n; i++) {
+      const anterior = puntos[(i - 1 + n) % n];
+      const actual = puntos[i];
+      const siguiente = puntos[(i + 1) % n];
+      const dxA = anterior[0] - actual[0];
+      const dyA = anterior[1] - actual[1];
+      const dxS = siguiente[0] - actual[0];
+      const dyS = siguiente[1] - actual[1];
+      const largoA = Math.hypot(dxA, dyA);
+      const largoS = Math.hypot(dxS, dyS);
+      const r = Math.min(radioEsquina, largoA * 0.42, largoS * 0.42);
+      entradas.push([actual[0] + dxA * r / largoA, actual[1] + dyA * r / largoA]);
+      salidas.push([actual[0] + dxS * r / largoS, actual[1] + dyS * r / largoS]);
+    }
+    let d = `M ${fijar(entradas[0][0])} ${fijar(entradas[0][1])}`;
+    for (let i = 0; i < n; i++) {
+      if (i > 0) d += ` L ${fijar(entradas[i][0])} ${fijar(entradas[i][1])}`;
+      d += ` Q ${fijar(puntos[i][0])} ${fijar(puntos[i][1])} ${fijar(salidas[i][0])} ${fijar(salidas[i][1])}`;
+    }
+    return d + " Z";
+  }
+
+  function crearFormaElectron(indice, radio) {
+    const forma = definicionFormaElectron(indice);
+    let nodo;
+    if (forma.tipo === "circulo") {
+      nodo = crearSvg("circle", { r: radio.toFixed(2) });
+    } else if (forma.tipo === "ovalo") {
+      nodo = crearSvg("ellipse", { rx: radio.toFixed(2), ry: (radio * forma.ratio).toFixed(2) });
+    } else {
+      const lados = forma.estrella ? forma.lados * 2 : forma.lados;
+      const inicio = (forma.giro || 0) * Math.PI / 180 - Math.PI / 2;
+      const puntos = [];
+      for (let i = 0; i < lados; i++) {
+        const r = forma.estrella && i % 2 ? radio * forma.estrella : radio;
+        const angulo = inicio + i * Math.PI * 2 / lados;
+        puntos.push([Math.cos(angulo) * r, Math.sin(angulo) * r]);
+      }
+      nodo = crearSvg("path", { d: rutaRedondeada(puntos, forma.esquina) });
+    }
+    nodo.setAttribute("class", "forma-electron");
+    return { forma, nodo };
+  }
+
+  const crearSvg = (tag, atributos = {}, texto = null) => {
+    const nodo = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(atributos)) nodo.setAttribute(k, v);
+    if (texto !== null) nodo.textContent = texto;
+    return nodo;
+  };
+  const crearHtml = (tag, clase = "", texto = null) => {
+    const nodo = document.createElement(tag);
+    if (clase) nodo.className = clase;
+    if (texto !== null) nodo.textContent = texto;
+    return nodo;
+  };
+  const formatoMs = (valor) => {
+    if (valor === null || valor === undefined || !isFinite(valor)) return "—";
+    if (valor >= 1000) return (valor / 1000).toFixed(2) + " s";
+    return Math.round(valor) + " ms";
+  };
+
+  const estado = {
+    modo: "demo",
+    seleccionado: BLOQUES.length ? BLOQUES[0].id : null,
+    reproduciendo: true,
+    elapsed: 0,
+    dur: 0,
+    t0: 0,
+    velocidad: 1,
+    ultimoCuadro: 0,
+    ultimoPanel: 0,
+    ultimaFirmaRegistro: "",
+    vista: { x: 0, y: 0, w: ANCHO, h: ALTO },
+    nodos: new Map(),
+    aristas: new Map(),
+    aristasPorPar: new Map(),
+    fichas: new Map(),
+    botonesBloque: new Map(),
+    spans: [],
+    spansPorId: new Map(),
+    intervalosActivos: new Map(),
+    vuelos: [],
+    actual: null,
+    panel: null,
+    inspectorTipo: "bloque",
+    electrones: [],
+    electronesPorId: new Map(),
+    electronSeleccionado: null,
+    panelElectron: null,
+    chipsElectron: new Map(),
+    vivo: { activos: new Map(), catalogo: new Map(), terminados: [], tokens: new Map(), recientes: new Map() },
+  };
+
+  let svg = null;
+  let capaFlujos = null;
+  let capaEtiquetas = null;
+  let capaTokens = null;
+  let capaFichas = null;
+
+  /* ───────────── Datos y rail ───────────── */
+
+  const TIPOS_ARISTA = {
+    flujo: { simbolo: "→", nombre: "Flujo" }, llamada: { simbolo: "→", nombre: "Llamada" },
+    rama: { simbolo: "⑂", nombre: "Rama" }, bucle: { simbolo: "↻", nombre: "Bucle" },
+    recursion: { simbolo: "↻", nombre: "Recursión" }, retorno: { simbolo: "↩", nombre: "Retorno" },
+    error: { simbolo: "✕", nombre: "Error" }, paralelo: { simbolo: "⇉", nombre: "Paralelo" },
+  };
+  const tipoDe = (flujo) => String((flujo && flujo.tipo) || "flujo").toLowerCase();
+
+  // Una pareja puede tener varias aristas (llamada + retorno + error). El
+  // tipo actúa como la pieza de Lego que decide cuál se enciende.
+  function resolverFlujo(desde, hasta, tipo) {
+    const refs = estado.aristasPorPar.get(CLAVE(desde, hasta)) || [];
+    if (tipo === "retorno" || tipo === "error") {
+      return refs.find((r) => tipoDe(r.flujo) === tipo) || null;
+    }
+    return refs.find((r) => tipoDe(r.flujo) === tipo)
+      || refs.find((r) => tipoDe(r.flujo) === "llamada" || tipoDe(r.flujo) === "flujo")
+      || refs.find((r) => !["retorno", "error"].includes(tipoDe(r.flujo)))
+      || null;
+  }
+
+  function inferirTipoLlamada(padre, hijo, tipoPorDefecto = "llamada") {
+    let tipo = hijo.bloque === padre.bloque ? "recursion" : tipoPorDefecto;
+    if (hijo.bloque !== padre.bloque) {
+      if (resolverFlujo(padre.bloque, hijo.bloque, tipo)) return tipo;
+      if (tipo !== "bucle" && resolverFlujo(padre.bloque, hijo.bloque, "bucle")) return "bucle";
+    }
+    return tipo;
+  }
+
+  function prepararDatos() {
+    estado.spans = (DATOS.demo || [])
+      .filter((s) => POR_ID.has(s.bloque) && typeof s.inicio === "number" && typeof s.fin === "number")
+      .slice()
+      .sort((a, b) => a.inicio - b.inicio);
+    estado.spansPorId = new Map(estado.spans.map((s) => [s.id, s]));
+    if (estado.spans.length) {
+      estado.t0 = Math.min(...estado.spans.map((s) => s.inicio));
+    }
+    /*
+     * Un span padre envuelve a sus hijos, pero mientras espera a un hijo su
+     * código está suspendido. La escena muestra solo el trabajo propio de
+     * cada bloque como estado activo. El token viaja durante ese trabajo,
+     * desde que el padre empieza hasta que el hijo es invocado, y el hijo
+     * se enciende justo al llegar. Así la activación coincide con la
+     * llamada real y nunca ocurre antes de que el token termine su ruta.
+     */
+    estado.intervalosActivos = new Map();
+    estado.vuelos = [];
+    const hijosPorPadre = new Map();
+    for (const s of estado.spans) {
+      if (!s.padre || !estado.spansPorId.has(s.padre)) continue;
+      const lista = hijosPorPadre.get(s.padre) || [];
+      lista.push(s);
+      hijosPorPadre.set(s.padre, lista);
+    }
+    let finLineaTiempo = Math.max(0, ...estado.spans.map((s) => s.fin));
+    for (const s of estado.spans) {
+      const hijos = (hijosPorPadre.get(s.id) || []).slice().sort((a, b) => a.inicio - b.inicio);
+      const propios = [];
+      let cursor = s.inicio;
+      for (const h of hijos) {
+        const desde = limitar(h.inicio, s.inicio, s.fin);
+        const hasta = limitar(h.fin, s.inicio, s.fin);
+        if (desde > cursor) propios.push([cursor, desde]);
+        if (hasta > cursor) cursor = hasta;
+      }
+      if (cursor < s.fin) propios.push([cursor, s.fin]);
+      estado.intervalosActivos.set(s.id, propios);
+      let ultimoRegreso = -Infinity;
+      for (const h of hijos) {
+        let tipo = h.bloque === s.bloque ? "recursion" : "llamada";
+        if (h.bloque !== s.bloque) {
+          const anterior = hijos.some((o) => o !== h && o.bloque === h.bloque && o.fin <= h.inicio);
+          const simultaneo = hijos.some((o) => o !== h && o.bloque !== h.bloque && o.inicio < h.inicio && o.fin > h.inicio);
+          if (anterior) tipo = "bucle";
+          else if (simultaneo && resolverFlujo(s.bloque, h.bloque, "paralelo")) tipo = "paralelo";
+        }
+        const ref = resolverFlujo(s.bloque, h.bloque, tipo) || resolverFlujo(s.bloque, h.bloque, "llamada");
+        if (!ref) continue;
+        // El electrón recorre TODO el trabajo propio que antecede a la
+        // llamada: sale al iniciar el padre (o al volver de su hijo anterior)
+        // y aterriza justo cuando el hijo comienza. Así su ventana coincide
+        // siempre con un tramo en que el padre está realmente activo.
+        const hasta = h.inicio;
+        const segmento = propios.find(([, fin]) => Math.abs(fin - h.inicio) < 0.01);
+        const inicioSegmento = Math.max(s.inicio, segmento ? segmento[0] : s.inicio);
+        // Si el hijo anterior ya dejó un vuelo de retorno/error, la siguiente
+        // llamada espera a que ese electrón llegue al padre. En trazas muy
+        // rápidas sin hueco suficiente se conserva la ventana visible.
+        let desde = inicioSegmento;
+        if (ultimoRegreso >= inicioSegmento && ultimoRegreso <= hasta && hasta - ultimoRegreso >= 40) {
+          desde = ultimoRegreso;
+        }
+        estado.vuelos.push({
+          desde,
+          hasta,
+          flujoId: ref.flujo.id,
+          error: tipo === "error" || h.ok === false,
+          spanId: h.id,
+          vuelo: "llamada",
+        });
+        const tipoVuelta = h.ok === false ? "error" : "retorno";
+        const vuelta = resolverFlujo(h.bloque, s.bloque, tipoVuelta);
+        if (vuelta) {
+          const inicioVuelta = Math.max(h.fin, s.inicio);
+          const duracionVuelta = limitar(Number(vuelta.flujo.ms) || 180, 100, 420);
+          const finVuelta = inicioVuelta + duracionVuelta;
+          estado.vuelos.push({
+            desde: inicioVuelta,
+            hasta: finVuelta,
+            flujoId: vuelta.flujo.id,
+            error: tipoVuelta === "error",
+            spanId: h.id,
+            vuelo: tipoVuelta,
+          });
+          finLineaTiempo = Math.max(finLineaTiempo, finVuelta);
+          ultimoRegreso = finVuelta;
+        }
+      }
+    }
+    if (estado.spans.length) {
+      estado.t0 = Math.min(estado.t0, ...estado.vuelos.map((v) => v.desde));
+      estado.dur = Math.max(500, finLineaTiempo - estado.t0 + 850);
+    }
+    estado.vuelos.sort((a, b) => a.desde - b.desde || a.hasta - b.hasta);
+    $("version").textContent = "v" + (DATOS.version || "0.1");
+    $("titulo").textContent = DATOS.titulo || "Sistema";
+    $("resumen").textContent = DATOS.resumen || "";
+    $("num-bloques").textContent = String(BLOQUES.length).padStart(2, "0");
+    $("num-flujos").textContent = String(FLUJOS.length).padStart(2, "0");
+    $("num-tramos").textContent = String(estado.spans.length).padStart(2, "0");
+  }
+
+  function construirListaBloques() {
+    const cont = $("lista-bloques");
+    cont.replaceChildren();
+    for (const b of BLOQUES) {
+      const boton = crearHtml("button", "block-item");
+      boton.type = "button";
+      boton.dataset.id = b.id;
+      boton.style.setProperty("--acento", b.color);
+      boton.title = b.explica || b.etiqueta;
+      boton.append(crearHtml("span", "punto"));
+      const texto = crearHtml("span", "bi-texto");
+      texto.append(crearHtml("b", "", b.etiqueta), crearHtml("small", "", b.rol + " · " + b.id));
+      boton.append(texto, crearHtml("span", "flecha", "→"));
+      boton.addEventListener("click", () => seleccionar(b.id));
+      cont.append(boton);
+      estado.botonesBloque.set(b.id, boton);
+    }
+  }
+
+  /* ───────────── Electrones: identidad y bandeja ───────────── */
+
+  function registrarElectron({ desde, hasta, flujoId, spanId = "", error = false, vuelo = null, enVivo = false }) {
+    const ref = estado.aristas.get(flujoId);
+    if (!ref) return null;
+    const indice = estado.electrones.length;
+    const id = "E-" + String(indice + 1).padStart(3, "0");
+    const electron = {
+      id,
+      indice,
+      forma: definicionFormaElectron(indice),
+      color: ref.hasta.color || "#f25c2a",
+      origen: ref.desde.id,
+      destino: ref.hasta.id,
+      tipo: tipoDe(ref.flujo),
+      flujoId,
+      etiqueta: ref.flujo.etiqueta || "flujo",
+      dato: ref.flujo.dato || "",
+      ms: Number(ref.flujo.ms) || null,
+      error: !!error,
+      vivo: enVivo,
+      desde,
+      hasta,
+      dur: Math.max(1, hasta - desde),
+      spanId,
+      vuelo,
+    };
+    estado.electrones.push(electron);
+    estado.electronesPorId.set(id, electron);
+    if (vuelo && typeof vuelo === "object") vuelo.electronId = id;
+    return electron;
+  }
+
+  function registrarElectronesGrabados() {
+    for (const v of estado.vuelos) {
+      const electron = registrarElectron({ ...v, enVivo: false });
+      if (electron) v.electronId = electron.id;
+    }
+  }
+
+  function crearIconoElectron(electron, radio) {
+    const borde = radio * 1.42;
+    const icono = crearSvg("svg", {
+      viewBox: `${-borde} ${-borde} ${borde * 2} ${borde * 2}`,
+      "aria-hidden": "true",
+      focusable: "false",
+    });
+    icono.append(crearFormaElectron(electron.indice, radio).nodo);
+    return icono;
+  }
+
+  function agregarChipElectron(electron) {
+    if (!electron || estado.chipsElectron.has(electron.id)) return;
+    const origen = POR_ID.get(electron.origen);
+    const destino = POR_ID.get(electron.destino);
+    const chip = crearHtml("button", "electron-chip");
+    chip.type = "button";
+    chip.dataset.electron = electron.id;
+    chip.style.setProperty("--electro", electron.color);
+    chip.title = `${electron.id} · ${electron.forma.nombre} · ${origen ? origen.etiqueta : electron.origen} → ${destino ? destino.etiqueta : electron.destino}`;
+    chip.setAttribute("aria-label", `Inspeccionar electrón ${electron.id}, ${electron.forma.nombre}, va hacia ${destino ? destino.etiqueta : electron.destino}`);
+    chip.append(crearIconoElectron(electron, 5.75), crearHtml("span", "chip-id", electron.id));
+    chip.addEventListener("click", () => seleccionarElectron(electron.id));
+    $("lista-electrones").append(chip);
+    estado.chipsElectron.set(electron.id, chip);
+  }
+
+  function construirBandejaElectrones() {
+    $("lista-electrones").replaceChildren();
+    estado.chipsElectron.clear();
+    for (const electron of estado.electrones) agregarChipElectron(electron);
+  }
+
+  function tiempoElectron() {
+    if (estado.modo === "demo") {
+      if (estado.actual && estado.actual.modo === "demo") return estado.actual.t;
+      return estado.t0 + estado.elapsed;
+    }
+    return performance.now();
+  }
+
+  function faseElectron(electron, t) {
+    if (t < electron.desde) return "esperando";
+    if (t < electron.hasta) return "en-vuelo";
+    return "completado";
+  }
+
+  function actualizarBandeja(t) {
+    let enVuelo = 0;
+    for (const electron of estado.electrones) {
+      const chip = estado.chipsElectron.get(electron.id);
+      if (!chip) continue;
+      const fase = faseElectron(electron, t);
+      chip.classList.toggle("is-future", fase === "esperando");
+      chip.classList.toggle("is-active", fase === "en-vuelo");
+      chip.classList.toggle("is-complete", fase === "completado");
+      chip.classList.toggle("seleccionado", estado.inspectorTipo === "electron" && estado.electronSeleccionado === electron.id);
+      if (fase === "en-vuelo") enVuelo++;
+    }
+    const contador = $("electron-conteo");
+    if (contador) contador.textContent = String(enVuelo).padStart(2, "0") + " EN VUELO";
+  }
+
+  /* ───────────── Geometría y mapa SVG ───────────── */
+
+  function calcularCamino(a, b, flujo = null, indice = 0, total = 1) {
+    const BW = 170;
+    const BH = 96;
+    const ax = a.x + BW / 2;
+    const ay = a.y + BH / 2;
+    const bx = b.x + BW / 2;
+    const by = b.y + BH / 2;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const medio = (x0, y0, x1, y1, x2, y2, x3, y3) => ({
+      mx: (x0 + 3 * x1 + 3 * x2 + x3) / 8,
+      my: (y0 + 3 * y1 + 3 * y2 + y3) / 8,
+    });
+    const off = indice - (total - 1) / 2;
+    // Autoenlace: una lazada exterior por cada tipo (recursión, retorno…).
+    if (a.id === b.id) {
+      const x0 = a.x + BW;
+      const y0 = a.y + 34;
+      const y3 = a.y + 64;
+      const empuje = Math.abs(off) * 30 + (tipoDe(flujo) === "retorno" ? 14 : 0);
+      const x1 = x0 + 76 + empuje;
+      const y1 = a.y - 24 - off * 28;
+      const x2 = x0 + 92 + empuje;
+      const y2 = a.y + BH + 28 + off * 22;
+      const m = medio(x0, y0, x1, y1, x2, y2, x0, y3);
+      return { d: `M ${x0} ${y0} C ${x1} ${y1}, ${x2} ${y2}, ${x0} ${y3}`, mx: m.mx + 5, my: m.my };
+    }
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      const dir = dx >= 0 ? 1 : -1;
+      const sx = dx >= 0 ? a.x + BW : a.x;
+      const tx = dx >= 0 ? b.x : b.x + BW;
+      const sy = ay;
+      const ty = by;
+      const k = Math.max(26, Math.min(Math.abs(tx - sx) * 0.46, 96));
+      const delta = off * 22;
+      const c1y = sy + delta * 2.35;
+      const c2y = ty + delta * 2.35;
+      const yInicio = sy + delta * 0.5;
+      const yFin = ty + delta * 0.5;
+      const m = medio(sx, yInicio, sx + dir * k, c1y, tx - dir * k, c2y, tx, yFin);
+      return {
+        d: `M ${sx} ${yInicio} C ${sx + dir * k} ${c1y}, ${tx - dir * k} ${c2y}, ${tx} ${yFin}`,
+        mx: m.mx,
+        my: m.my,
+      };
+    }
+    const dir = dy >= 0 ? 1 : -1;
+    const sx = ax;
+    const sy = dy >= 0 ? a.y + BH : a.y;
+    const tx = bx;
+    const ty = dy >= 0 ? b.y : b.y + BH;
+    const k = Math.max(24, Math.min(Math.abs(ty - sy) * 0.46, 88));
+    const delta = off * 26;
+    const c1x = sx + delta * 2.35;
+    const c2x = tx + delta * 2.35;
+    const xInicio = sx + delta * 0.5;
+    const xFin = tx + delta * 0.5;
+    const m = medio(xInicio, sy, c1x, sy + dir * k, c2x, ty - dir * k, xFin, ty);
+    return {
+      d: `M ${xInicio} ${sy} C ${c1x} ${sy + dir * k}, ${c2x} ${ty - dir * k}, ${xFin} ${ty}`,
+      mx: m.mx,
+      my: m.my,
+    };
+  }
+
+  function construirMapa() {
+    svg = $("mapa");
+    svg.replaceChildren();
+    for (const b of BLOQUES) estado.nodos.set(b.id, { ...b, x: Number(b.x) || 0, y: Number(b.y) || 0 });
+
+    const defs = crearSvg("defs");
+    const patron = crearSvg("pattern", { id: "puntos", width: 22, height: 22, patternUnits: "userSpaceOnUse" });
+    patron.append(crearSvg("circle", { cx: 1.1, cy: 1.1, r: 0.95, fill: "#9ba194", opacity: 0.55 }));
+    defs.append(patron);
+    for (const [id, color] of [["flecha", "#8f9c93"], ["flecha-activa", "#f25c2a"]]) {
+      const marcador = crearSvg("marker", {
+        id, viewBox: "0 0 10 10", refX: 8.8, refY: 5, markerWidth: 8.5, markerHeight: 8.5,
+        markerUnits: "userSpaceOnUse", orient: "auto",
+      });
+      marcador.append(crearSvg("path", {
+        d: "M 1.4 1.4 L 8.4 5 L 1.4 8.6", fill: "none", stroke: color,
+        "stroke-width": 1.45, "stroke-linecap": "round", "stroke-linejoin": "round",
+      }));
+      defs.append(marcador);
+    }
+    svg.append(defs);
+    svg.append(crearSvg("rect", {
+      id: "fondo", x: -6000, y: -6000, width: ANCHO + 12000, height: ALTO + 12000,
+      fill: "url(#puntos)", "pointer-events": "none",
+    }));
+
+    capaFlujos = crearSvg("g", { id: "capa-flujos" });
+    capaEtiquetas = crearSvg("g", { id: "capa-etiquetas" });
+    capaTokens = crearSvg("g", { id: "capa-tokens" });
+    capaFichas = crearSvg("g", { id: "capa-fichas" });
+    svg.append(capaFlujos, capaEtiquetas, capaTokens, capaFichas);
+
+    const gruposPar = new Map();
+    for (const f of FLUJOS) {
+      const claveGrupo = [f.desde, f.hasta].sort().join("\u0002");
+      const lista = gruposPar.get(claveGrupo) || [];
+      lista.push(f);
+      gruposPar.set(claveGrupo, lista);
+    }
+    for (const f of FLUJOS) {
+      const a = estado.nodos.get(f.desde);
+      const b = estado.nodos.get(f.hasta);
+      if (!a || !b) continue;
+      const tipo = tipoDe(f);
+      const infoTipo = TIPOS_ARISTA[tipo] || { simbolo: "◇", nombre: tipo };
+      const grupoPar = gruposPar.get([f.desde, f.hasta].sort().join("\u0002")) || [f];
+      const indice = grupoPar.indexOf(f);
+      const ruta = calcularCamino(a, b, f, indice, grupoPar.length);
+
+      const grupo = crearSvg("g", { class: "edge tipo-" + tipo, "data-desde": f.desde, "data-hasta": f.hasta, "data-tipo": tipo });
+      grupo.style.setProperty("--acento", b.color || "#f25c2a");
+      const halo = crearSvg("path", { class: "flujo-halo", d: ruta.d });
+      const base = crearSvg("path", { class: "flujo-base", d: ruta.d, "marker-end": "url(#flecha)" });
+      grupo.append(halo, base);
+      capaFlujos.append(grupo);
+      halo.addEventListener("click", () => seleccionar(f.hasta));
+      const ref = { flujo: f, tipo, desde: a, hasta: b, grupo, base, ruta, largo: 1, indice, total: grupoPar.length };
+      estado.aristas.set(f.id, ref);
+      const llave = CLAVE(f.desde, f.hasta);
+      const delPar = estado.aristasPorPar.get(llave) || [];
+      delPar.push(ref);
+      estado.aristasPorPar.set(llave, delPar);
+
+      const texto = tipo === "flujo"
+        ? (f.etiqueta || "flujo")
+        : infoTipo.simbolo + " " + ((f.etiqueta && f.etiqueta !== "flujo") ? f.etiqueta : infoTipo.nombre);
+      const anchoPildora = Math.max(38, texto.length * 5.3 + 17);
+      const gEtiqueta = crearSvg("g", { class: "edge-label", "data-hasta": f.hasta });
+      gEtiqueta.style.cursor = "pointer";
+      gEtiqueta.append(
+        crearSvg("rect", {
+          class: "pill", x: ruta.mx - anchoPildora / 2, y: ruta.my - 9.5,
+          width: anchoPildora, height: 19, rx: 9.5,
+        }),
+        crearSvg("text", { x: ruta.mx, y: ruta.my + 0.5, "text-anchor": "middle", "dominant-baseline": "central" }, texto)
+      );
+      gEtiqueta.addEventListener("click", () => seleccionar(f.hasta));
+      capaEtiquetas.append(gEtiqueta);
+      ref.etiqueta = gEtiqueta;
+    }
+    for (const [llave, ref] of estado.aristas) {
+      try { ref.largo = Math.max(1, ref.base.getTotalLength()); } catch (_) { ref.largo = 1; }
+    }
+
+    for (const b of BLOQUES) {
+      const n = estado.nodos.get(b.id);
+      const g = crearSvg("g", { class: "ficha", "data-id": b.id, role: "button", tabindex: "0" });
+      g.style.setProperty("--acento", b.color);
+      g.setAttribute("aria-label", `${b.etiqueta}. ${b.rol}. ${b.explica || ""}`);
+      g.append(
+        crearSvg("rect", { class: "pulso", x: n.x - 3, y: n.y - 3, width: 176, height: 102, rx: 13 }),
+        crearSvg("rect", { class: "sombra", x: n.x + 3, y: n.y + 4, width: 170, height: 96, rx: 10 }),
+        crearSvg("rect", { class: "tarjeta", x: n.x, y: n.y, width: 170, height: 96, rx: 10 }),
+        crearSvg("rect", { class: "tab", x: n.x, y: n.y + 13, width: 4, height: 70, rx: 2 }),
+        crearSvg("text", { class: "rol", x: n.x + 16, y: n.y + 24 }, (b.rol || "bloque").toUpperCase()),
+        crearSvg("text", { class: "nombre", x: n.x + 16, y: n.y + 52 }, b.etiqueta),
+        crearSvg("text", { class: "id", x: n.x + 16, y: n.y + 78 }, b.id)
+      );
+      g.addEventListener("click", () => seleccionar(b.id));
+      g.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); seleccionar(b.id); }
+      });
+      capaFichas.append(g);
+      estado.fichas.set(b.id, g);
+    }
+    aplicarVista();
+  }
+
+  function aplicarVista() {
+    const v = estado.vista;
+    svg.setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`);
+    $("zoom-valor").textContent = Math.round((ANCHO / v.w) * 100) + "%";
+  }
+
+  function limitarVista() {
+    const v = estado.vista;
+    const minW = ANCHO / 2.6;
+    const maxW = ANCHO * 1.35;
+    const factor = limitar(v.w, minW, maxW) / v.w;
+    v.w *= factor;
+    v.h *= factor;
+    const holgura = 80;
+    v.x = limitar(v.x, Math.min(0, ANCHO - v.w) - holgura, Math.max(0, ANCHO - v.w) + holgura);
+    v.y = limitar(v.y, Math.min(0, ALTO - v.h) - holgura, Math.max(0, ALTO - v.h) + holgura);
+  }
+
+  function acercarHacia(puntoX, puntoY, factor) {
+    const v = estado.vista;
+    const nuevoW = limitar(v.w * factor, ANCHO / 2.6, ANCHO * 1.35);
+    const k = nuevoW / v.w;
+    estado.vista = {
+      x: puntoX - (puntoX - v.x) * k,
+      y: puntoY - (puntoY - v.y) * k,
+      w: nuevoW,
+      h: v.h * k,
+    };
+    limitarVista();
+    aplicarVista();
+  }
+
+  function puntoEnSvg(clientX, clientY) {
+    const matriz = svg.getScreenCTM();
+    if (!matriz) return { x: ANCHO / 2, y: ALTO / 2 };
+    const p = svg.createSVGPoint();
+    p.x = clientX;
+    p.y = clientY;
+    return p.matrixTransform(matriz.inverse());
+  }
+
+  function instalarCamara() {
+    $("zoom-in").addEventListener("click", () => {
+      const v = estado.vista;
+      acercarHacia(v.x + v.w / 2, v.y + v.h / 2, 0.8);
+    });
+    $("zoom-out").addEventListener("click", () => {
+      const v = estado.vista;
+      acercarHacia(v.x + v.w / 2, v.y + v.h / 2, 1.25);
+    });
+    $("zoom-fit").addEventListener("click", () => {
+      estado.vista = { x: 0, y: 0, w: ANCHO, h: ALTO };
+      aplicarVista();
+    });
+
+    svg.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const p = puntoEnSvg(e.clientX, e.clientY);
+      const factor = Math.exp(limitar(e.deltaY, -140, 140) * 0.0013);
+      acercarHacia(p.x, p.y, factor);
+    }, { passive: false });
+
+    let arrastre = null;
+    svg.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest && e.target.closest(".ficha, .edge-label, .edge, .token")) return;
+      const rect = svg.getBoundingClientRect();
+      arrastre = {
+        id: e.pointerId, x: e.clientX, y: e.clientY, vista: { ...estado.vista },
+        factor: Math.max(estado.vista.w / Math.max(1, rect.width), estado.vista.h / Math.max(1, rect.height)),
+      };
+      try { svg.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ }
+      svg.classList.add("arrastrando");
+    });
+    svg.addEventListener("pointermove", (e) => {
+      if (!arrastre || e.pointerId !== arrastre.id) return;
+      const v = estado.vista;
+      v.x = arrastre.vista.x - (e.clientX - arrastre.x) * arrastre.factor;
+      v.y = arrastre.vista.y - (e.clientY - arrastre.y) * arrastre.factor;
+      limitarVista();
+      aplicarVista();
+    });
+    const soltar = (e) => {
+      if (!arrastre || e.pointerId !== arrastre.id) return;
+      arrastre = null;
+      svg.classList.remove("arrastrando");
+    };
+    svg.addEventListener("pointerup", soltar);
+    svg.addEventListener("pointercancel", soltar);
+  }
+
+  /* ───────────── Inspector ───────────── */
+
+  function seccion(titulo) {
+    const sec = crearHtml("div", "insp-seccion");
+    sec.append(crearHtml("h3", "", titulo));
+    return sec;
+  }
+
+  function construirInspector() {
+    const cont = $("inspector-contenido");
+    const panel = $("inspector");
+    cont.replaceChildren();
+    estado.panel = null;
+    estado.panelElectron = null;
+    const b = POR_ID.get(estado.seleccionado);
+    if (!b) {
+      cont.append(crearHtml("p", "insp-explica", "Este mapa todavía no tiene bloques."));
+      return;
+    }
+    panel.scrollTop = 0;
+
+    const cabecera = crearHtml("div", "insp-head");
+    cabecera.append(crearHtml("span", "insp-id", b.id));
+    const rol = crearHtml("span", "insp-rol", (b.rol || "bloque").toUpperCase());
+    rol.style.setProperty("--acento", b.color);
+    cabecera.append(rol);
+    cont.append(cabecera);
+    cont.append(crearHtml("h2", "insp-nombre", b.etiqueta || b.id));
+    cont.append(crearHtml("p", "insp-explica", b.explica || "Un bloque del sistema."));
+
+    if (b.hace) {
+      const sec = seccion("QUÉ HACE");
+      sec.append(crearHtml("p", "", b.hace));
+      cont.append(sec);
+    }
+    if (b.recibe || b.devuelve) {
+      const contrato = crearHtml("div", "contrato");
+      for (const [rotulo, valor] of [["RECIBE", b.recibe], ["DEVUELVE", b.devuelve]]) {
+        if (!valor) continue;
+        const celda = crearHtml("div");
+        celda.append(crearHtml("span", "", rotulo), crearHtml("b", "", valor));
+        contrato.append(celda);
+      }
+      cont.append(contrato);
+    }
+    if (b.fuente) {
+      const sec = seccion("FUENTE");
+      const fuente = crearHtml("div", "fuente");
+      fuente.append(crearHtml("span", "flechita", "↳"), crearHtml("code", "", b.fuente));
+      sec.append(fuente);
+      cont.append(sec);
+    }
+
+    const secConex = seccion("CONEXIONES");
+    const conexiones = crearHtml("div", "conexiones");
+    const entradas = [];
+    for (const f of FLUJOS) {
+      if (f.desde === b.id) entradas.push({ f, sale: true });
+      if (f.hasta === b.id) entradas.push({ f, sale: false });
+    }
+    if (!entradas.length) {
+      conexiones.append(crearHtml("p", "insp-explica", "Sin flujos declarados todavía."));
+    }
+    for (const { f, sale } of entradas) {
+      const otro = POR_ID.get(sale ? f.hasta : f.desde);
+      if (!otro) continue;
+      const boton = crearHtml("button", "conexion");
+      boton.type = "button";
+      boton.title = f.dato || f.explica || "";
+      boton.style.setProperty("--conexo", otro.color);
+      boton.append(crearHtml("span", "dir", sale ? "→" : "←"));
+      const texto = crearHtml("span", "c-texto");
+      const linea = crearHtml("b", "", (sale ? "Envía a " : "Recibe de ") + otro.etiqueta);
+      const infoTipo = TIPOS_ARISTA[tipoDe(f)] || { nombre: tipoDe(f) };
+      const pie = [infoTipo.nombre, f.etiqueta, f.ms ? f.ms + " ms" : "", f.dato].filter(Boolean).join(" · ");
+      texto.append(linea, crearHtml("small", "", pie));
+      boton.append(texto);
+      boton.addEventListener("click", () => seleccionar(otro.id));
+      conexiones.append(boton);
+    }
+    secConex.append(conexiones);
+    cont.append(secConex);
+
+    const extras = Object.entries(b.extra || {});
+    if (extras.length) {
+      const sec = seccion("NOTAS DEL MANIFIESTO");
+      for (const [k, v] of extras) {
+        const p = crearHtml("p");
+        const strong = crearHtml("b", "", k + ": ");
+        strong.style.color = "#f4c491";
+        p.append(strong, document.createTextNode(String(v)));
+        sec.append(p);
+      }
+      cont.append(sec);
+    }
+
+    const metricas = crearHtml("div", "metricas");
+    const mk = (rotulo, clase) => {
+      const c = crearHtml("div");
+      const valor = crearHtml("b", "", "0");
+      c.append(crearHtml("span", "", rotulo), valor);
+      c.dataset.metrica = clase;
+      metricas.append(c);
+      return valor;
+    };
+    const refLlamadas = mk("LLAMADAS", "llamadas");
+    const refPromedio = mk("PROMEDIO", "promedio");
+    const refErrores = mk("ERRORES", "errores");
+    cont.append(metricas);
+    const ultima = crearHtml("p", "ultima", "Sin actividad todavía.");
+    cont.append(ultima);
+
+    const secReg = seccion("REGISTRO");
+    const registro = crearHtml("div", "registro");
+    registro.id = "registro";
+    secReg.append(registro);
+    cont.append(secReg);
+
+    estado.panel = { bloque: b.id, llamadas: refLlamadas, promedio: refPromedio, errores: refErrores, ultima, registro };
+    estado.ultimaFirmaRegistro = "";
+    actualizarPanel();
+  }
+
+  function seleccionar(id) {
+    if (!POR_ID.has(id)) return;
+    estado.inspectorTipo = "bloque";
+    estado.electronSeleccionado = null;
+    estado.seleccionado = id;
+    for (const [bid, boton] of estado.botonesBloque) {
+      const activo = bid === id;
+      boton.classList.toggle("seleccionado", activo);
+      boton.setAttribute("aria-pressed", activo ? "true" : "false");
+    }
+    for (const [bid, ficha] of estado.fichas) ficha.classList.toggle("is-selected", bid === id);
+    const boton = estado.botonesBloque.get(id);
+    if (boton && boton.scrollIntoView) boton.scrollIntoView({ block: "nearest" });
+    construirInspector();
+    actualizarBandeja(tiempoElectron());
+  }
+
+  function seleccionarElectron(id) {
+    const electron = estado.electronesPorId.get(id);
+    if (!electron) return;
+    estado.inspectorTipo = "electron";
+    estado.electronSeleccionado = id;
+    for (const boton of estado.botonesBloque.values()) {
+      boton.classList.remove("seleccionado");
+      boton.setAttribute("aria-pressed", "false");
+    }
+    for (const ficha of estado.fichas.values()) ficha.classList.remove("is-selected");
+    construirInspectorElectron();
+    actualizarBandeja(tiempoElectron());
+  }
+
+  function construirInspectorElectron() {
+    const cont = $("inspector-contenido");
+    const panel = $("inspector");
+    cont.replaceChildren();
+    estado.panel = null;
+    estado.panelElectron = null;
+    const electron = estado.electronesPorId.get(estado.electronSeleccionado);
+    if (!electron) {
+      estado.inspectorTipo = "bloque";
+      seleccionar(estado.seleccionado);
+      return;
+    }
+    panel.scrollTop = 0;
+    const origen = POR_ID.get(electron.origen);
+    const destino = POR_ID.get(electron.destino);
+    const nombreOrigen = origen ? origen.etiqueta : electron.origen;
+    const nombreDestino = destino ? destino.etiqueta : electron.destino;
+
+    const hero = crearHtml("div", "electron-hero");
+    hero.style.setProperty("--electro", electron.color);
+    const emblema = crearHtml("span", "electron-emblema");
+    emblema.append(crearIconoElectron(electron, 13));
+    const titulo = crearHtml("div", "electron-titulo");
+    titulo.append(crearHtml("span", "electron-kicker", "ELECTRÓN"), crearHtml("h2", "electron-id", electron.id));
+    const badge = crearHtml("span", "electron-badge", "EN ESPERA");
+    hero.append(emblema, titulo, badge);
+    cont.append(hero);
+
+    const rutaHoy = crearHtml("p", "electron-ruta-hoy");
+    rutaHoy.style.setProperty("--electro", electron.color);
+    rutaHoy.append(
+      crearHtml("span", "electron-nombre-ruta", nombreOrigen),
+      crearHtml("span", "electron-flecha-ruta", "→"),
+      crearHtml("span", "electron-nombre-ruta destino", nombreDestino)
+    );
+    cont.append(rutaHoy);
+
+    const secRecorrido = seccion("RECORRIDO");
+    const progreso = crearHtml("div", "electron-progreso");
+    progreso.style.setProperty("--electro", electron.color);
+    const pista = crearHtml("div", "electron-pista");
+    pista.setAttribute("role", "progressbar");
+    pista.setAttribute("aria-label", "Avance del recorrido del electrón");
+    pista.setAttribute("aria-valuemin", "0");
+    pista.setAttribute("aria-valuemax", "100");
+    pista.setAttribute("aria-valuenow", "0");
+    const barra = crearHtml("i", "electron-barra");
+    pista.append(barra);
+    const resumen = crearHtml("p", "electron-resumen", "");
+    progreso.append(pista, resumen);
+    secRecorrido.append(progreso);
+    cont.append(secRecorrido);
+
+    const secIdentidad = seccion("IDENTIDAD VISUAL");
+    const identidad = crearHtml("div", "electron-identidad");
+    const filaForma = crearHtml("div", "electron-dato");
+    filaForma.style.setProperty("--electro", electron.color);
+    const iconoForma = crearHtml("span", "electron-dato-icono");
+    iconoForma.append(crearIconoElectron(electron, 10.5));
+    const textoForma = crearHtml("span", "electron-dato-texto");
+    textoForma.append(crearHtml("small", "", "FORMA · IDENTIDAD ÚNICA"), crearHtml("b", "", electron.forma.nombre));
+    filaForma.append(iconoForma, textoForma);
+    const filaColor = crearHtml("div", "electron-dato");
+    filaColor.style.setProperty("--electro", electron.color);
+    const muestraColor = crearHtml("span", "electron-muestra");
+    const textoColor = crearHtml("span", "electron-dato-texto");
+    textoColor.append(crearHtml("small", "", "COLOR · NODO DESTINO"), crearHtml("b", "", nombreDestino));
+    filaColor.append(muestraColor, textoColor);
+    identidad.append(filaForma, filaColor);
+    secIdentidad.append(identidad);
+    cont.append(secIdentidad);
+
+    const secTramo = seccion("TRAMO QUE RECORRE");
+    const enlace = crearHtml("button", "conexion electron-conexion");
+    enlace.type = "button";
+    enlace.title = "Inspeccionar el bloque de destino";
+    enlace.style.setProperty("--conexo", electron.color);
+    enlace.style.setProperty("--electro", electron.color);
+    enlace.append(crearHtml("span", "dir", "→"));
+    const textoEnlace = crearHtml("span", "c-texto");
+    const infoTipo = TIPOS_ARISTA[electron.tipo] || { nombre: electron.tipo };
+    const pieTramo = [infoTipo.nombre, electron.etiqueta, electron.dato, electron.ms ? electron.ms + " ms esperados" : ""].filter(Boolean).join(" · ");
+    textoEnlace.append(
+      crearHtml("b", "", "Envía a " + nombreDestino),
+      crearHtml("small", "", pieTramo || "Flujo declarado")
+    );
+    enlace.append(textoEnlace);
+    enlace.addEventListener("click", () => seleccionar(electron.destino));
+    secTramo.append(enlace);
+    cont.append(secTramo);
+
+    const metricas = crearHtml("div", "metricas electron-metricas");
+    const mk = (rotulo, clave) => {
+      const celda = crearHtml("div");
+      const valor = crearHtml("b", "", "—");
+      celda.append(crearHtml("span", "", rotulo), valor);
+      celda.dataset.metrica = clave;
+      metricas.append(celda);
+      return valor;
+    };
+    const valorAvance = mk("AVANCE", "avance");
+    const valorTranscurrido = mk("TRANSCURRIDO", "transcurrido");
+    mk("DURACIÓN", "duracion").textContent = formatoMs(electron.dur);
+    cont.append(metricas);
+
+    if (electron.spanId) {
+      const huella = crearHtml("p", "electron-huella");
+      huella.append(crearHtml("span", "", "Ejecución asociada"), crearHtml("code", "", electron.spanId));
+      huella.title = electron.spanId;
+      cont.append(huella);
+    }
+
+    estado.panelElectron = {
+      id: electron.id,
+      badge,
+      barra,
+      pista,
+      resumen,
+      avance: valorAvance,
+      transcurrido: valorTranscurrido,
+    };
+    actualizarInspectorElectron();
+  }
+
+  function actualizarInspectorElectron() {
+    const ui = estado.panelElectron;
+    if (!ui) return;
+    const electron = estado.electronesPorId.get(ui.id);
+    if (!electron) return;
+    const t = tiempoElectron();
+    const fase = faseElectron(electron, t);
+    const bruto = fase === "esperando" ? 0 : limitar(t - electron.desde, 0, electron.dur);
+    const avance = fase === "completado" ? 1 : bruto / electron.dur;
+    const porcentaje = Math.round(avance * 100);
+    const destino = POR_ID.get(electron.destino);
+    const nombreDestino = destino ? destino.etiqueta : electron.destino;
+    const fallo = electron.error && fase === "completado";
+    ui.badge.className = "electron-badge fase-" + fase + (fallo ? " error" : "");
+    ui.badge.textContent = fallo ? "ERROR" : fase === "en-vuelo" ? "EN VUELO" : fase === "completado" ? "COMPLETADO" : "EN ESPERA";
+    ui.barra.style.width = (avance * 100).toFixed(1) + "%";
+    ui.pista.setAttribute("aria-valuenow", String(porcentaje));
+    ui.avance.textContent = porcentaje + "%";
+    ui.transcurrido.textContent = formatoMs(bruto);
+    if (fase === "esperando") {
+      ui.resumen.textContent = estado.modo === "demo"
+        ? "Aún no ha salido. Su recorrido empieza más adelante en la grabación."
+        : "Aún no ha salido. Su recorrido está por comenzar.";
+    } else if (fase === "en-vuelo") {
+      ui.resumen.textContent = `Recorriendo el tramo · ${porcentaje}% del camino hacia ${nombreDestino}.`;
+    } else if (electron.error) {
+      ui.resumen.textContent = `Recorrido completo · llegó a ${nombreDestino}, pero la ejecución terminó con error.`;
+    } else {
+      ui.resumen.textContent = `Recorrido completo · llegó a ${nombreDestino}.`;
+    }
+  }
+
+  function actualizarPanel() {
+    const ui = estado.panel;
+    if (!ui) return;
+    const id = ui.bloque;
+    const actual = estado.actual || { modo: estado.modo, t: 0 };
+    let visibles;
+    let terminados;
+    let registros;
+    if (estado.modo === "demo") {
+      const t = actual.t ?? 0;
+      visibles = estado.spans.filter((s) => s.bloque === id && s.inicio <= t);
+      terminados = visibles.filter((s) => s.fin <= t);
+      registros = estado.spans.filter((s) => s.fin <= t).sort((a, b) => a.fin - b.fin).slice(-12).reverse();
+    } else {
+      const vivo = estado.vivo;
+      terminados = vivo.terminados.filter((s) => s.bloque === id);
+      visibles = terminados.concat(Array.from(vivo.activos.values()).filter((s) => s.bloque === id));
+      registros = vivo.terminados.slice(-12).reverse();
+    }
+    const llamadas = visibles.length;
+    const errores = terminados.filter((s) => s.ok === false).length;
+    let promedio = null;
+    if (terminados.length) {
+      const total = terminados.reduce((suma, s) => {
+        const d = typeof s.duracion === "number" ? s.duracion : Math.max(0, (s.fin || 0) - (s.inicio || 0));
+        return suma + d;
+      }, 0);
+      promedio = total / terminados.length;
+    }
+    ui.llamadas.textContent = String(llamadas);
+    ui.promedio.textContent = formatoMs(promedio);
+    ui.errores.textContent = String(errores);
+    ui.errores.classList.toggle("error", errores > 0);
+
+    ui.ultima.replaceChildren();
+    const activo = visibles.find((s) => s.fin === null || s.fin === undefined || (estado.modo === "demo" && s.fin > (actual.t ?? 0)));
+    if (activo) {
+      const prefijo = crearHtml("span", "", "En curso · ");
+      const fuerte = crearHtml("strong", "", activo.nombre || estado.seleccionado);
+      ui.ultima.append(prefijo, fuerte);
+    } else if (terminados.length) {
+      const ult = terminados.reduce((a, b) => ((b.fin || 0) >= (a.fin || 0) ? b : a));
+      const prefijo = crearHtml("span", "", "Última ejecución · ");
+      const fuerte = crearHtml("strong", "", ult.nombre || estado.seleccionado);
+      const duracion = typeof ult.duracion === "number" ? ult.duracion : Math.max(0, (ult.fin || 0) - (ult.inicio || 0));
+      ui.ultima.append(prefijo, fuerte, document.createTextNode(" · " + formatoMs(duracion) + (ult.ok === false ? " · error" : "")));
+    } else {
+      ui.ultima.textContent = "Sin actividad todavía.";
+    }
+
+    const firma = estado.modo + "|" + registros.map((s) => s.id + ":" + (s.fin || "0")).join("|");
+    if (firma === estado.ultimaFirmaRegistro) return;
+    estado.ultimaFirmaRegistro = firma;
+    ui.registro.replaceChildren();
+    if (!registros.length) {
+      ui.registro.append(crearHtml("div", "reg-vacio", "Aquí aparecerán las ejecuciones cuando el tiempo avance."));
+      return;
+    }
+    for (const s of registros) {
+      const info = POR_ID.get(s.bloque);
+      const fila = crearHtml("div", "reg-item" + (s.ok === false ? " error" : ""));
+      fila.title = s.nombre || s.bloque || "";
+      const momento = estado.modo === "demo"
+        ? "+" + Math.max(0, (s.fin - estado.t0) / 1000).toFixed(2) + "s"
+        : new Date(s.fin || Date.now()).toLocaleTimeString("es-MX", { hour12: false });
+      const duracion = typeof s.duracion === "number" ? s.duracion : Math.max(0, (s.fin || 0) - (s.inicio || 0));
+      fila.append(crearHtml("span", "reg-punto"), crearHtml("span", "reg-nombre", info ? info.etiqueta : s.nombre || s.bloque), crearHtml("span", "reg-meta", momento + " · " + formatoMs(duracion)));
+      ui.registro.append(fila);
+    }
+  }
+
+  /* ───────────── Reproducción y estados visuales ───────────── */
+
+  function aplicarEstados(activos, terminados, aristasActivas) {
+    for (const [id, ficha] of estado.fichas) {
+      ficha.classList.toggle("is-active", activos.has(id));
+      ficha.classList.toggle("is-done", !activos.has(id) && terminados.has(id));
+    }
+    for (const [llave, ref] of estado.aristas) {
+      const activa = aristasActivas.has(llave);
+      ref.grupo.classList.toggle("is-active", activa);
+      if (ref.etiqueta) ref.etiqueta.classList.toggle("is-active", activa);
+    }
+  }
+
+  function pintarTokens(tokens) {
+    const fragmento = document.createDocumentFragment();
+    if (!tokens.length) {
+      capaTokens.replaceChildren();
+      return;
+    }
+    for (const t of tokens) {
+      const ref = estado.aristas.get(t.flujoId);
+      const electron = estado.electronesPorId.get(t.electronId);
+      if (!ref || !electron) continue;
+      const avance = limitar(t.progress, 0, 1);
+      const p = ref.base.getPointAtLength(ref.largo * avance);
+      const seleccionado = estado.inspectorTipo === "electron" && estado.electronSeleccionado === electron.id;
+      const destino = POR_ID.get(electron.destino);
+      const g = crearSvg("g", {
+        class: "token" + (t.error ? " error" : "") + (seleccionado ? " is-selected" : ""),
+        transform: `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`,
+        role: "button",
+        tabindex: "0",
+        "aria-label": `${electron.id}, ${electron.forma.nombre}, en vuelo hacia ${destino ? destino.etiqueta : electron.destino}, ${Math.round(avance * 100)} %`,
+      });
+      g.style.setProperty("--electro", electron.color);
+      g.dataset.electron = electron.id;
+      if (seleccionado) g.append(crearSvg("circle", { class: "anillo-electron", r: 20.5 }));
+      if (t.error) g.append(crearSvg("circle", { class: "anillo-error", r: 19.5 }));
+      g.append(
+        crearSvg("circle", { class: "halo", r: 17.5 }),
+        crearFormaElectron(electron.indice, RADIO_ELECTRON).nodo
+      );
+      g.addEventListener("click", (evento) => {
+        evento.stopPropagation();
+        seleccionarElectron(electron.id);
+      });
+      g.addEventListener("keydown", (evento) => {
+        if (evento.key === "Enter" || evento.key === " ") {
+          evento.preventDefault();
+          seleccionarElectron(electron.id);
+        }
+      });
+      fragmento.append(g);
+    }
+    capaTokens.replaceChildren(fragmento);
+  }
+
+  function renderDemo(t) {
+    const activos = new Set();
+    const terminados = new Set();
+    const aristasActivas = new Set();
+    const tokens = [];
+    for (const s of estado.spans) {
+      if (t >= s.fin) terminados.add(s.bloque);
+      const propios = estado.intervalosActivos.get(s.id) || [];
+      if (propios.some(([inicio, fin]) => t >= inicio && t < fin)) activos.add(s.bloque);
+    }
+    for (const v of estado.vuelos) {
+      if (t >= v.desde && t < v.hasta) {
+        aristasActivas.add(v.flujoId);
+        tokens.push({
+          flujoId: v.flujoId,
+          electronId: v.electronId,
+          progress: (t - v.desde) / Math.max(1, v.hasta - v.desde),
+          error: v.error,
+        });
+      }
+    }
+    aplicarEstados(activos, terminados, aristasActivas);
+    pintarTokens(tokens);
+    estado.actual = { modo: "demo", activos, terminados, t };
+    actualizarBandeja(t);
+  }
+
+  function renderVivo(ahora) {
+    const vivo = estado.vivo;
+    const activos = new Set();
+    const terminados = new Set();
+    const aristasActivas = new Set();
+    const tokens = [];
+    // Un hijo recibe el testigo cuando termina el viaje del token. Si su
+    // ejecución real fue más corta que la animación, lo mantenemos encendido
+    // un instante mínimo para que la llegada y la activación sean visibles.
+    for (const ev of Array.from(vivo.activos.values())) {
+      if (ev.cierreEn && ahora >= ev.cierreEn) cerrarRegistroVivo(ev, ahora);
+    }
+    for (const ev of vivo.activos.values()) {
+      if (ahora >= ev.listoEn) activos.add(ev.bloque);
+    }
+    for (const [id, tk] of Array.from(vivo.tokens.entries())) {
+      if (tk.activoId && !vivo.activos.has(tk.activoId)) {
+        vivo.tokens.delete(id);
+        continue;
+      }
+      const avance = (ahora - tk.nacido) / tk.dur;
+      if (avance >= 1) {
+        vivo.tokens.delete(id);
+        continue;
+      }
+      if (!estado.aristas.has(tk.flujoId)) continue;
+      aristasActivas.add(tk.flujoId);
+      tokens.push({
+        flujoId: tk.flujoId,
+        electronId: tk.electronId,
+        progress: Math.max(0, avance),
+        error: !!(tk.error || (estado.electronesPorId.get(tk.electronId) || {}).error),
+      });
+    }
+    for (const [bloque, expira] of vivo.recientes) {
+      if (ahora < expira) terminados.add(bloque);
+      else vivo.recientes.delete(bloque);
+    }
+    aplicarEstados(activos, terminados, aristasActivas);
+    pintarTokens(tokens);
+    estado.actual = { modo: "vivo", activos, terminados, t: Date.now() };
+    actualizarBandeja(ahora);
+  }
+
+  function actualizarBotonPlay() {
+    $("play-icon").setAttribute("d", estado.reproduciendo ? "M6 4h3v12H6zM11 4h3v12h-3z" : "M6.5 4l10 6-10 6z");
+    $("play").setAttribute("aria-label", estado.reproduciendo ? "Pausar grabación" : "Reanudar grabación");
+  }
+
+  function actualizarDock() {
+    if (estado.modo === "vivo") {
+      $("clock").textContent = "EN VIVO";
+      $("total").textContent = "—";
+      $("timeline").value = 0;
+      $("timeline").style.setProperty("--progreso", "100%");
+      return;
+    }
+    if (!estado.dur) {
+      $("clock").textContent = "0.00 s";
+      $("total").textContent = "—";
+      $("timeline").value = 0;
+      $("timeline").style.setProperty("--progreso", "0%");
+      return;
+    }
+    const porcentaje = limitar(estado.elapsed / estado.dur, 0, 1);
+    $("timeline").value = Math.round(porcentaje * 1000);
+    $("timeline").style.setProperty("--progreso", (porcentaje * 100).toFixed(1) + "%");
+    $("clock").textContent = (estado.elapsed / 1000).toFixed(2) + " s";
+    $("total").textContent = (estado.dur / 1000).toFixed(2) + " s";
+  }
+
+  function actualizarModoUI() {
+    const vivo = estado.modo === "vivo";
+    $("modo").classList.toggle("vivo", vivo);
+    $("modo-texto").textContent = vivo ? "EN VIVO" : "GRABACIÓN";
+    $("dock").classList.toggle("modo-vivo", vivo);
+    const sinGrabacion = !estado.dur;
+    $("timeline").disabled = vivo || sinGrabacion;
+    $("play").disabled = vivo || sinGrabacion;
+    $("reset").disabled = vivo || sinGrabacion;
+    $("velocidad").disabled = vivo || sinGrabacion;
+    for (const boton of document.querySelectorAll(".speeds button")) boton.disabled = vivo || sinGrabacion;
+    $("dock-nota").textContent = vivo
+      ? "Los eventos llegan por SSE · sin recargar"
+      : sinGrabacion
+        ? "Sin grabación: ejecuta tu app y vuelve a construir"
+        : "Reproduciendo la última grabación";
+    actualizarDock();
+  }
+
+  function sincronizarVelocidad() {
+    for (const boton of document.querySelectorAll(".speeds button")) {
+      boton.classList.toggle("activo", Number(boton.dataset.speed) === estado.velocidad);
+    }
+  }
+
+  function fijarVelocidad(valor, mostrarEnEntrada = true) {
+    estado.velocidad = limitar(valor, VELOCIDAD_MIN, VELOCIDAD_MAX);
+    if (mostrarEnEntrada) $("velocidad").value = String(Number(estado.velocidad.toFixed(2)));
+    sincronizarVelocidad();
+  }
+
+  function instalarControles() {
+    $("play").addEventListener("click", () => {
+      if (estado.modo !== "demo" || !estado.dur) return;
+      estado.reproduciendo = !estado.reproduciendo;
+      estado.ultimoCuadro = performance.now();
+      actualizarBotonPlay();
+    });
+    $("reset").addEventListener("click", () => {
+      if (estado.modo !== "demo" || !estado.dur) return;
+      estado.elapsed = 0;
+      estado.reproduciendo = true;
+      estado.ultimoCuadro = performance.now();
+      estado.ultimaFirmaRegistro = "";
+      actualizarBotonPlay();
+    });
+    $("timeline").addEventListener("input", (e) => {
+      if (estado.modo !== "demo" || !estado.dur) return;
+      estado.elapsed = (Number(e.target.value) / 1000) * estado.dur;
+      estado.reproduciendo = false;
+      estado.ultimoCuadro = performance.now();
+      estado.ultimaFirmaRegistro = "";
+      actualizarBotonPlay();
+    });
+    for (const boton of document.querySelectorAll(".speeds button")) {
+      boton.addEventListener("click", () => {
+        fijarVelocidad(Number(boton.dataset.speed) || 1);
+      });
+    }
+    const entradaVelocidad = $("velocidad");
+    entradaVelocidad.addEventListener("input", () => {
+      if (entradaVelocidad.value.trim() === "") return;
+      const valor = Number(entradaVelocidad.value);
+      if (!Number.isFinite(valor) || valor <= 0) return;
+      estado.velocidad = limitar(valor, VELOCIDAD_MIN, VELOCIDAD_MAX);
+      sincronizarVelocidad();
+    });
+    entradaVelocidad.addEventListener("change", () => {
+      const valor = Number(entradaVelocidad.value);
+      fijarVelocidad(Number.isFinite(valor) && valor > 0 ? valor : 1);
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.code !== "Space" || estado.modo !== "demo" || !estado.dur) return;
+      const tag = (e.target.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "button" || tag === "textarea" || tag === "select") return;
+      e.preventDefault();
+      $("play").click();
+    });
+    actualizarBotonPlay();
+  }
+
+  /* ───────────── En vivo: EventSource ───────────── */
+
+  function cerrarRegistroVivo(registro, ahora) {
+    const vivo = estado.vivo;
+    if (!vivo.activos.has(registro.id)) return;
+    vivo.activos.delete(registro.id);
+    vivo.tokens.delete(registro.id);
+    const fin = Number(registro.fin) || Date.now();
+    const comienzo = Number(registro.inicio) || fin;
+    const completo = {
+      ...registro, fin, inicio: comienzo, ok: registro.ok !== false, error: registro.error || null,
+      duracion: Math.max(0, fin - comienzo),
+    };
+    vivo.terminados.push(completo);
+    if (vivo.terminados.length > 400) vivo.terminados.splice(0, vivo.terminados.length - 400);
+    vivo.recientes.set(completo.bloque, ahora + 1000);
+  }
+
+  function procesarEvento(evento) {
+    if (!evento || typeof evento !== "object" || !evento.id || !evento.tipo) return;
+    if (evento.tipo !== "inicio" && evento.tipo !== "fin") return;
+    const vivo = estado.vivo;
+    if (estado.modo !== "vivo") {
+      estado.modo = "vivo";
+      estado.reproduciendo = false;
+      estado.ultimaFirmaRegistro = "";
+      // La primera señal real reemplaza la grabación: sus electrones y la
+      // bandeja son historia de la demo, no actividad de esta sesión SSE.
+      estado.electrones = [];
+      estado.electronesPorId.clear();
+      estado.electronSeleccionado = null;
+      estado.panelElectron = null;
+      estado.chipsElectron.clear();
+      $("lista-electrones").replaceChildren();
+      if (estado.inspectorTipo === "electron") {
+        estado.inspectorTipo = "bloque";
+        if (estado.seleccionado) seleccionar(estado.seleccionado);
+      }
+      actualizarModoUI();
+    }
+    const ahora = performance.now();
+    if (evento.tipo === "inicio") {
+      if (!POR_ID.has(evento.bloque)) return;
+      const registro = {
+        id: String(evento.id), nombre: evento.nombre || evento.bloque, bloque: evento.bloque,
+        padre: evento.padre || null, inicio: Number(evento.inicio) || Date.now(), ok: true,
+        listoEn: ahora, cierreEn: null, fin: null,
+      };
+      vivo.catalogo.set(registro.id, registro);
+      vivo.activos.set(registro.id, registro);
+      if (registro.padre) {
+        const padre = vivo.catalogo.get(String(registro.padre));
+        if (padre) {
+          let tipo = registro.bloque === padre.bloque ? "recursion" : "llamada";
+          if (tipo !== "recursion") {
+            const hermanoActivo = Array.from(vivo.activos.values()).some((r) =>
+              r.padre === padre.id && r.id !== registro.id && r.bloque !== registro.bloque);
+            const repetido = Array.from(vivo.catalogo.values()).some((r) =>
+              r.id !== registro.id && r.padre === padre.id && r.bloque === registro.bloque);
+            if (hermanoActivo && resolverFlujo(padre.bloque, registro.bloque, "paralelo")) tipo = "paralelo";
+            else if (repetido && resolverFlujo(padre.bloque, registro.bloque, "bucle")) tipo = "bucle";
+          }
+          const ref = resolverFlujo(padre.bloque, registro.bloque, tipo) || resolverFlujo(padre.bloque, registro.bloque, "llamada");
+          if (ref) {
+            const base = Number(ref.flujo.ms) || 600;
+            const dur = limitar(base, 260, 1150);
+            const electron = registrarElectron({
+              desde: ahora,
+              hasta: ahora + dur,
+              flujoId: ref.flujo.id,
+              spanId: registro.id,
+              enVivo: true,
+            });
+            if (electron) {
+              agregarChipElectron(electron);
+              registro.electronId = electron.id;
+              vivo.tokens.set(registro.id, {
+                flujoId: ref.flujo.id,
+                activoId: registro.id,
+                nacido: ahora,
+                dur,
+                electronId: electron.id,
+              });
+              registro.listoEn = ahora + dur;
+            }
+          }
+        }
+      }
+    } else {
+      const id = String(evento.id);
+      const inicio = vivo.activos.get(id);
+      if (inicio) {
+        const fin = Number(evento.fin) || Date.now();
+        const comienzo = Number(inicio.inicio) || fin;
+        inicio.fin = fin;
+        inicio.ok = evento.ok !== false;
+        inicio.error = evento.error || null;
+        inicio.duracion = Math.max(0, fin - comienzo);
+        if (inicio.electronId && inicio.ok === false) {
+          const electron = estado.electronesPorId.get(inicio.electronId);
+          if (electron) electron.error = true;
+          const token = vivo.tokens.get(id);
+          if (token) token.error = true;
+        }
+        // Retorno, error o devolución al padre: otra arista tipada distinta
+        // de la llamada, con su propio electrón y su propio recorrido.
+        const padre = inicio.padre ? vivo.catalogo.get(String(inicio.padre)) : null;
+        if (padre) {
+          const tipoVuelta = inicio.ok === false ? "error" : "retorno";
+          const vuelta = resolverFlujo(inicio.bloque, padre.bloque, tipoVuelta);
+          if (vuelta) {
+            const dur = limitar(Number(vuelta.flujo.ms) || 330, 180, 720);
+            const electron = registrarElectron({
+              desde: ahora, hasta: ahora + dur, flujoId: vuelta.flujo.id,
+              spanId: id, error: tipoVuelta === "error", enVivo: true,
+            });
+            if (electron) {
+              agregarChipElectron(electron);
+              vivo.tokens.set(`vuelta:${id}:${Math.round(ahora * 1000)}`, {
+                flujoId: vuelta.flujo.id, nacido: ahora, dur, electronId: electron.id,
+                error: tipoVuelta === "error",
+              });
+            }
+          }
+        }
+        // El cierre visual espera a que el token haya llegado y a una
+        // permanencia mínima encendida, aunque la función ya haya retornado.
+        inicio.cierreEn = Math.max(ahora, (inicio.listoEn || ahora) + 320);
+      }
+      if (vivo.catalogo.size > 5000) {
+        const activos = Array.from(vivo.activos.values());
+        vivo.catalogo.clear();
+        for (const a of activos) vivo.catalogo.set(a.id, a);
+      }
+    }
+    estado.ultimaFirmaRegistro = "";
+  }
+
+  function conectarSSE() {
+    if (!/^https?:$/.test(location.protocol) || typeof EventSource === "undefined") return;
+    let fuente;
+    try { fuente = new EventSource("/api/eventos"); } catch (_) { return; }
+    fuente.onmessage = (mensaje) => {
+      try { procesarEvento(JSON.parse(mensaje.data)); } catch (_) { /* evento incompleto */ }
+    };
+    fuente.onerror = () => { /* EventSource reintenta por su cuenta */ };
+    window.addEventListener("beforeunload", () => { try { fuente.close(); } catch (_) { /* nada */ } });
+  }
+
+  /* ───────────── Bucle principal ───────────── */
+
+  function bucle(ahora) {
+    if (!estado.ultimoCuadro) estado.ultimoCuadro = ahora;
+    const delta = Math.min(0.12, Math.max(0, (ahora - estado.ultimoCuadro) / 1000));
+    estado.ultimoCuadro = ahora;
+    if (estado.modo === "demo") {
+      if (estado.reproduciendo && estado.dur > 0) {
+        estado.elapsed += delta * 1000 * estado.velocidad;
+        if (estado.elapsed >= estado.dur) {
+          estado.elapsed = 0;
+          estado.ultimaFirmaRegistro = "";
+        }
+      }
+      renderDemo(estado.t0 + estado.elapsed);
+      actualizarDock();
+    } else {
+      renderVivo(ahora);
+      actualizarDock();
+    }
+    if (ahora - estado.ultimoPanel > 110) {
+      estado.ultimoPanel = ahora;
+      if (estado.inspectorTipo === "electron") actualizarInspectorElectron();
+      else actualizarPanel();
+    }
+    requestAnimationFrame(bucle);
+  }
+
+  function iniciar() {
+    construirListaBloques();
+    construirMapa();
+    // El replay necesita las aristas ya resueltas para elegir su tipo.
+    prepararDatos();
+    registrarElectronesGrabados();
+    construirBandejaElectrones();
+    instalarCamara();
+    instalarControles();
+    actualizarModoUI();
+    seleccionar(estado.seleccionado);
+    conectarSSE();
+    estado.ultimoCuadro = performance.now();
+    requestAnimationFrame(bucle);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
+})();
+
+  </script>
+</body>
+</html>

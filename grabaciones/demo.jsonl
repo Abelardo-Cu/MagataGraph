@@ -1,0 +1,42 @@
+{"tipo":"inicio","id":"02bed70bc90248e0","padre":null,"bloque":"pedido.recibir","nombre":"Pedido 1042 · Ana","inicio":1797496936374.824}
+{"tipo":"inicio","id":"7a54221612814ca7","padre":"02bed70bc90248e0","bloque":"pedido.validar","nombre":"Validar reglas del carrito","inicio":1797496936416.442}
+{"tipo":"inicio","id":"d09bcb4465914ad8","padre":"7a54221612814ca7","bloque":"pago.autorizar","nombre":"Solicitar autorización al banco","inicio":1797496936528.31}
+{"tipo":"inicio","id":"7c9de3d626744452","padre":"d09bcb4465914ad8","bloque":"inventario.reservar","nombre":"Apartar unidades del inventario","inicio":1797496936889.717}
+{"tipo":"inicio","id":"033ddaedecef4671","padre":"7c9de3d626744452","bloque":"pedido.confirmar","nombre":"Marcar el pedido como confirmado","inicio":1797496937101.655}
+{"tipo":"inicio","id":"74e2514e6fd44129","padre":"033ddaedecef4671","bloque":"cliente.notificar","nombre":"Enviar respuesta al cliente","inicio":1797496937203.2}
+{"tipo":"fin","id":"74e2514e6fd44129","bloque":"cliente.notificar","fin":1797496937344.781,"ok":true,"error":null}
+{"tipo":"fin","id":"033ddaedecef4671","bloque":"pedido.confirmar","fin":1797496937345.435,"ok":true,"error":null}
+{"tipo":"fin","id":"7c9de3d626744452","bloque":"inventario.reservar","fin":1797496937345.843,"ok":true,"error":null}
+{"tipo":"fin","id":"d09bcb4465914ad8","bloque":"pago.autorizar","fin":1797496937346.2,"ok":true,"error":null}
+{"tipo":"fin","id":"7a54221612814ca7","bloque":"pedido.validar","fin":1797496937346.586,"ok":true,"error":null}
+{"tipo":"fin","id":"02bed70bc90248e0","bloque":"pedido.recibir","fin":1797496937346.946,"ok":true,"error":null}
+{"tipo":"inicio","id":"b1092248f33445bb","padre":null,"bloque":"pedido.recibir","nombre":"Pedido 1043 · Beto","inicio":1797496937507.548}
+{"tipo":"inicio","id":"0c8eaed75ad84b1a","padre":"b1092248f33445bb","bloque":"pedido.validar","nombre":"Validar reglas del carrito","inicio":1797496937548.622}
+{"tipo":"inicio","id":"96a72f8d4bb74061","padre":"0c8eaed75ad84b1a","bloque":"pedido.rechazar","nombre":"Cerrar con rechazo","inicio":1797496937659.375}
+{"tipo":"inicio","id":"490e2aeb9f7c426a","padre":"96a72f8d4bb74061","bloque":"cliente.notificar","nombre":"Enviar respuesta al cliente","inicio":1797496937750.011}
+{"tipo":"fin","id":"490e2aeb9f7c426a","bloque":"cliente.notificar","fin":1797496937891.615,"ok":true,"error":null}
+{"tipo":"fin","id":"96a72f8d4bb74061","bloque":"pedido.rechazar","fin":1797496937892.439,"ok":true,"error":null}
+{"tipo":"fin","id":"0c8eaed75ad84b1a","bloque":"pedido.validar","fin":1797496937893.121,"ok":true,"error":null}
+{"tipo":"fin","id":"b1092248f33445bb","bloque":"pedido.recibir","fin":1797496937893.486,"ok":true,"error":null}
+{"tipo":"inicio","id":"9ca0a79784584b40","padre":null,"bloque":"pedido.recibir","nombre":"Pedido 1044 · Carla","inicio":1797496938054.404}
+{"tipo":"inicio","id":"a4de1022efe04ca5","padre":"9ca0a79784584b40","bloque":"pedido.validar","nombre":"Validar reglas del carrito","inicio":1797496938095.945}
+{"tipo":"inicio","id":"c74d2afa112e4b54","padre":"a4de1022efe04ca5","bloque":"pago.autorizar","nombre":"Solicitar autorización al banco","inicio":1797496938206.923}
+{"tipo":"inicio","id":"6975327abd504b73","padre":"c74d2afa112e4b54","bloque":"pedido.rechazar","nombre":"Cerrar con rechazo","inicio":1797496938569.341}
+{"tipo":"inicio","id":"8cacab8e2f104419","padre":"6975327abd504b73","bloque":"cliente.notificar","nombre":"Enviar respuesta al cliente","inicio":1797496938661.206}
+{"tipo":"fin","id":"8cacab8e2f104419","bloque":"cliente.notificar","fin":1797496938802.638,"ok":true,"error":null}
+{"tipo":"fin","id":"6975327abd504b73","bloque":"pedido.rechazar","fin":1797496938803.444,"ok":true,"error":null}
+{"tipo":"fin","id":"c74d2afa112e4b54","bloque":"pago.autorizar","fin":1797496938804.05,"ok":true,"error":null}
+{"tipo":"fin","id":"a4de1022efe04ca5","bloque":"pedido.validar","fin":1797496938804.692,"ok":true,"error":null}
+{"tipo":"fin","id":"9ca0a79784584b40","bloque":"pedido.recibir","fin":1797496938805.113,"ok":true,"error":null}
+{"tipo":"inicio","id":"136adf135efe483c","padre":null,"bloque":"pedido.recibir","nombre":"Pedido 1045 · Diego","inicio":1797496938965.906}
+{"tipo":"inicio","id":"bfd94164dc2e469c","padre":"136adf135efe483c","bloque":"pedido.validar","nombre":"Validar reglas del carrito","inicio":1797496939007.109}
+{"tipo":"inicio","id":"15a1c1f8c45e4dea","padre":"bfd94164dc2e469c","bloque":"pago.autorizar","nombre":"Solicitar autorización al banco","inicio":1797496939117.916}
+{"tipo":"inicio","id":"4ae910f13a9a4f9f","padre":"15a1c1f8c45e4dea","bloque":"inventario.reservar","nombre":"Apartar unidades del inventario","inicio":1797496939479.398}
+{"tipo":"inicio","id":"84bee21536dd4fef","padre":"4ae910f13a9a4f9f","bloque":"pedido.confirmar","nombre":"Marcar el pedido como confirmado","inicio":1797496939690.616}
+{"tipo":"inicio","id":"523b93d064024bbf","padre":"84bee21536dd4fef","bloque":"cliente.notificar","nombre":"Enviar respuesta al cliente","inicio":1797496939792.416}
+{"tipo":"fin","id":"523b93d064024bbf","bloque":"cliente.notificar","fin":1797496939933.528,"ok":true,"error":null}
+{"tipo":"fin","id":"84bee21536dd4fef","bloque":"pedido.confirmar","fin":1797496939934.27,"ok":true,"error":null}
+{"tipo":"fin","id":"4ae910f13a9a4f9f","bloque":"inventario.reservar","fin":1797496939934.663,"ok":true,"error":null}
+{"tipo":"fin","id":"15a1c1f8c45e4dea","bloque":"pago.autorizar","fin":1797496939935.334,"ok":true,"error":null}
+{"tipo":"fin","id":"bfd94164dc2e469c","bloque":"pedido.validar","fin":1797496939936.045,"ok":true,"error":null}
+{"tipo":"fin","id":"136adf135efe483c","bloque":"pedido.recibir","fin":1797496939936.918,"ok":true,"error":null}
