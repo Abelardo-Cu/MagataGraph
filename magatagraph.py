@@ -72,8 +72,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Proyecto creado en: {destino}")
             print("Siguientes pasos:")
             print(f"  cd {destino}")
-            print("  python app.py")
             print("  python magatagraph.py servir --abrir")
+            print("  python app.py   # en otra terminal")
         return 0
     except (ErrorMapa, ErrorGrabacion, FileExistsError) as exc:
         print(f"Error: {exc}", file=sys.stderr)

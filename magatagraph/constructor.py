@@ -104,9 +104,9 @@ def crear_proyecto(destino: str | Path) -> Path:
         "# Mi sistema, visto por dentro\n\n"
         "1. Edita `sistema.md`: cada `##` es un bloque y cada flujo va en `# Flujos`.\n"
         "2. Decora las funciones de `app.py` con `@rt.bloque(\"id.del.bloque\")`.\n"
-        "3. Ejecuta `python app.py` para dejar una traza en `grabaciones/vivo.jsonl`.\n"
-        "4. Ejecuta `python magatagraph.py servir --abrir` y abre el mapa en el navegador.\n\n"
-        "Para una película repetible: `python app.py`, luego `python magatagraph.py construir "
+        "3. Ejecuta `python magatagraph.py servir --abrir` y deja el visor escuchando.\n"
+        "4. En otra terminal, ejecuta `python app.py` y mira cómo llega la actividad nueva.\n\n"
+        "Para una película repetible: ejecuta `python app.py`, luego `python magatagraph.py construir "
         "--demo grabaciones/vivo.jsonl` y abre `dist/index.html`.\n",
         encoding="utf-8",
     )

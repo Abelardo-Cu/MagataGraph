@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="titulo">
+  <title id="titulo">MagataGraph: cuatro electrones morado, rosa, azul y rojo unidos por un grafo</title>
+  <rect width="120" height="120" rx="28" fill="#10241e"/>
+  <g transform="translate(15 23.5) scale(1.5)">
+    <path d="M13 32 L23.5 14 L46 18" fill="none" stroke="#f8f2e5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M23.5 14 L38.5 35.5" fill="none" stroke="#f8f2e5" stroke-width="1.9" stroke-linecap="round" opacity=".55"/>
+    <rect x="6.5" y="25.5" width="13" height="13" rx="4" fill="#a978ff"/>
+    <polygon points="23.50,4.60 26.32,10.12 32.44,11.10 28.07,15.48 29.03,21.60 23.50,18.80 17.97,21.60 18.93,15.48 14.56,11.10 20.68,10.12" fill="#ff76c4" stroke="#ff76c4" stroke-width="2.4" stroke-linejoin="round"/>
+    <polygon points="46.00,9.60 53.27,13.80 53.27,22.20 46.00,26.40 38.73,22.20 38.73,13.80" fill="#55b8ff" stroke="#55b8ff" stroke-width="2.4" stroke-linejoin="round"/>
+    <rect x="33.1" y="30.1" width="10.8" height="10.8" rx="3.2" fill="#ff5f66" transform="rotate(45 38.5 35.5)"/>
+  </g>
+</svg>
