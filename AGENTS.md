@@ -13,6 +13,148 @@ MagataGraph convierte un manifiesto Markdown (`sistema.md`) en un mapa semántic
 - **Empieza por un ejemplo:** `ejemplos/control/` cubre casi todos los patrones de control; `ejemplos/crawler/` es una aplicación real; la raíz contiene la demo de tienda.
 - **Hay dos experiencias:** el toolkit de mapas de ejecución (secciones 1–6) y **MagataGraph Lab** (sección 7), un prototipo didáctico de señal y control con su propio visor autocontenido.
 
+## 1.1 Modus operandi: pensar el sistema antes de dibujarlo
+
+MagataGraph no es una pizarra libre ni un generador de diagramas por IA. Es un **lenguaje visual para explicar cómo trabaja un programa y comprobarlo con lo que realmente ocurrió**. Un buen mapa se lee en tres recorridos: primero se entiende el propósito; después se sigue el camino de un dato; finalmente se inspecciona una llamada concreta. Si el lector necesita leer veinte cajas para descubrir cuál es el camino principal, el grafo está mal jerarquizado.
+
+### Los tres planos que nunca debes confundir
+
+| Plano | Pregunta que responde | Fuente de verdad |
+|---|---|---|
+| **Mapa semántico** | ¿Qué piezas existen, qué significa cada una y cómo se relacionan? | `sistema.md` y su vocabulario |
+| **Traza** | ¿Qué se ejecutó, en qué orden, bajo qué padre y durante cuánto? | eventos JSONL de `@rt.bloque`, `rt.paso` o un emisor compatible |
+| **Visor** | ¿Cómo se explica y se explora lo anterior? | HTML autocontenido o servidor local + SSE |
+
+El manifiesto puede describir también arquitectura o flujos planificados, pero **solo la traza enciende electrones**. Un diagrama bonito no convierte una intención en una ejecución. A la inversa, una traza no convierte en bloque útil cada función que visitó: para tener electrón también necesita un ID declarado como bloque y una conexión padre→hijo resoluble. Si no hubo ejecución, dilo; no inventes movimientos, duraciones ni llamadas.
+
+### Principios de diseño
+
+1. **Explicar, no inventariar.** Un bloque responde «qué papel cumple esto en el sistema», no «qué archivo existe». El parseo sintáctico, los getters triviales y los detalles de implementación solo se convierten en bloques cuando son una etapa comprensible o una frontera que se quiere observar.
+2. **Una acción, una responsabilidad.** El nombre debe decir qué ocurre. Si una descripción necesita dos verbos principales coordinados («valida, reserva y notifica»), probablemente son dos o tres bloques. Si un bloque solo reenvía datos sin cambiar significado ni añadir una frontera observable, probablemente sobra.
+3. **Primero el camino principal, después las excepciones.** Empieza por el recorrido mínimo que produce valor: entrada → transformaciones esenciales → decisión → entrega. Las ramas de rechazo, reintentos, recuperación y salidas alternativas cuelgan de ese recorrido; no compiten con él.
+4. **El texto manda sobre la geometría.** El autor declara intención, IDs y relaciones. El layout se encarga de orientar y separar. No escribas coordenadas para «mejorar» un grafo generado; si el resultado no se entiende, mejorar la semántica o dividir un nodo suele ser la corrección real.
+5. **Lo visual debe ser demostrable.** La forma, posición y animación ayudan a seguir una historia, pero las cifras de ejecución salen de spans reales. `ms` y los colores son presentación; no son medidas inventadas de rendimiento.
+6. **Empezar pequeño y crecer por necesidad.** Cinco a doce bloques suelen cubrir un flujo mediano. Si hay más de veinte, considera si estás representando el programa entero; quizá convenga un mapa del subsistema importante en lugar de un inventario exhaustivo.
+
+## 1.2 Del programa al manifiesto: método de trabajo para un LLM
+
+1. **Fijar la historia en una frase.** Completa «cuando entra X, el sistema hace A, decide B y produce Y». Si no cabe, el objetivo aún está difuso. Usa esa frase para el `# Título` y el `>` resumen inicial.
+2. **Observar el código que se ejecutará.** Identifica entradas reales, funciones con efecto o decisión, llamadas externas costosas, puntos de fallo y concurrencia. No construyas el grafo desde el árbol de carpetas. Los ejemplos `ejemplos/control/app.py`, `ejemplos/crawler/app.py` y `ejemplos/tienda/app.py` muestran código real distinto.
+3. **Elegir las fronteras.** Un nodo puede ser una función decorada o una región delimitada con `rt.paso`. La frontera debe corresponder a una unidad que importa al negocio o al diagnóstico. Prefiere llamadas reales entre funciones: el runtime deduce la paternidad de la pila de ejecución.
+4. **Bautizar de forma estable.** Usa IDs semánticos con namespace (`pedido.recibir`, `crawler.filtrar`, `pid.sumar`), no nombres de archivo ni posiciones como `nodo1`. Mismo ID ↔ mismo concepto en todas las ejecuciones. Cambiar de invoke a otro no crea otro nodo.
+5. **Escribir el contrato antes de embellecer.** Para cada bloque concreta al menos `rol` y `explica`; en sistemas reales añade `hace`, `recibe`, `devuelve` y `fuente`. El contrato debe coincidir con lo que realmente pasa entre bloques.
+6. **Declarar relaciones una por una.** Pregunta para cada arista: ¿qué derecho tiene el origen a influir en el destino?, ¿qué viaja?, ¿es una llamada de control, un dato que se transforma, una rama, un retorno? Elige `tipo` según el cuadro de 1.5 y ponle una etiqueta corta de negocio.
+7. **No declarar `pos`.** El layout automático es parte del contrato para autores nuevos. Declara primero los bloques en orden narrativo y luego sus conexiones; ese orden es el desempate determinista cuando dos vecinos empatan en la reducción de cruces.
+8. **Instrumentar y ejecutar.** El manifiesto y el código son dos mitades. Sin `@rt.bloque("mismo.id")` no hay movimiento. Instrumenta primero el camino principal, ejecuta, inspecciona la grabación; añade después ramas, errores y concurrencia.
+9. **Validar y verificar.** `python magatagraph.py validar --entrada sistema.md` comprueba sintaxis y referencias. Después ejecuta el programa, construye la demo y mira si los electrones muestran todo lo que afirmaste. Un mapa que compila pero no explica no está terminado.
+
+### Esqueleto recomendado para un proyecto nuevo
+
+```mermaid
+flowchart LR
+  E[entrada.recibir] -->|solicitud| N[nucleo.procesar]
+  N -->|resultado| S[salida.entregar]
+```
+
+No escribas ese Mermaid en `sistema.md`: es solo la imagen mental. El manifiesto real usa secciones `# Bloques`, `# Flujos`, encabezados `## id · Etiqueta` y líneas `- clave: valor`. La plantilla que copia `magatagraph.py iniciar` ya viene sin coordenadas y se renderiza automáticamente.
+
+## 1.3 Nodos: qué unidad merece existir
+
+### Identidad, nombre y jerarquía de la información
+
+- **ID:** letras, números, `_`, `.` y `-`; en la práctica usa `dominio.accion` en minúsculas. Es una clave estable, no una frase. Ejemplos: `pedido.validar`, `inventario.reservar`, `red.fetch`.
+- **Etiqueta visible:** infinitivo breve para una acción (`Validar carrito`, `Filtrar enlaces`) o sustantivo claro para un concepto (`Robot balancín`, `Puente H`). Debe caber en una tarjeta de 170×96 sin perder significado.
+- **Rol:** una palabra o expresión corta que sitúa la pieza en la arquitectura narrativa. La guía no impone un enum cerrado. Convenciones útiles: `ENTRADA`, `NÚCLEO`, `ANÁLISIS`, `POLÍTICA`, `RED / EXTERNO`, `RIESGO / EXTERNO`, `SALIDA DE ERROR`, `SALIDA`, `COLA`, `PARÁMETRO`, `SENSOR`, `ACTUADOR`, `PLANTA`. No son estados de ejecución; describen responsabilidad.
+- **Explicación simple:** `explica` es una frase para alguien que aún no conoce el código. `hace` es la descripción operativa. No pegues código fuente en ninguno de los dos campos.
+- **Contrato visible:** `recibe` y `devuelve` nombran las entradas y salidas con el vocabulario del dominio. Sirven para detectar una unión incoherente: si A devuelve «borrador» y B recibe «factura validada», falta explicar quién valida o cómo se llama el dato entre ambos.
+- **Fuente:** `fuente` puede apuntar al archivo, módulo o concepto que origina el bloque. Es trazabilidad, no una orden de parseo. También se admiten claves extra; se conservan como notas del manifiesto.
+- **Color:** usa `#RRGGBB`. El valor por defecto es `#0f766e`. Sirve para reconocer una familia semántica o un rol, no para codificar el resultado de una llamada. Mantén pocos colores y con significado estable dentro del sistema.
+
+### Cómo decidir la granularidad
+
+| Situación | Decisión recomendada |
+|---|---|
+| Orquestador que prepara y luego llama a un hijo duradero | Conserva el orquestador si su trabajo propio o sus decisiones importan; el hijo será otro bloque |
+| Función grande que hace tres cosas distintas con fallos posibles | Sepáralas si cada cosa tiene contrato y resultado observable |
+| Wrapper o getter sin cambio de significado | Absórbelo en su consumidor |
+| Mismo cálculo llamado cinco veces | Un solo bloque; produce cinco ejecuciones/electrones, no cinco nodos |
+| Iteración de un bucle | Un nodo para el iterador y otro para el cuerpo; no numeres nodos por vuelta |
+| Tarea asíncrona o hilo | Su función decorada es un bloque propio si quieres mostrar su vuelo individual |
+| Servicio externo | Un nodo frontera si necesitas representar la espera y el contrato; no dibujes su interior si no está instrumentado |
+
+La jerarquía del grafo no es la jerarquía organizativa ni la de carpetas. Es, sobre todo, la **jerarquía causal de llamadas**: quien está activo, quién lo invocó, quién espera y quién devuelve. Un padre puede tener varios hijos; un hijo puede aparecer bajo distintos padres si el flujo real lo permite, y allí se declara una arista por relación.
+
+## 1.4 Conexiones: una arista es una afirmación
+
+Las aristas se escriben `## origen -> destino · etiqueta` (el separador `·` también puede ser `|`). La flecha expresa dirección de influencia, llamada o entrega. La etiqueta debe ser el mínimo lenguaje natural que distingue el motivo: `a cobrar`, `aprobado`, `inválido`, `pedir HTML`, `cuerpo HTML`, `stock`, `fin normal`. Evita etiquetas como `flujo 1` o `relación`.
+
+| `tipo` | Qué afirmas al declararlo | Cómo/comportamiento esperado |
+|---|---|---|
+| `flujo` | Tránsito genérico de datos o etapa planificada | Puede servir de llamada sin tipificar entre padre e hijo observados; también dibuja relaciones conceptuales que no producen electrones por sí solas. Sin traza no hay movimiento |
+| `llamada` | El origen activo invoca al destino y espera su trabajo | El caso normal padre→hijo. El runtime debe registrar al hijo mientras el padre está activo. Usa la etiqueta para nombrar la intención de la llamada |
+| `rama` | Desde una decisión se sigue una alternativa concreta | Declara una arista por alternativa, p. ej. decisión→aprobar y decisión→rechazar. La ejecución de una no significa que la otra haya ocurrido |
+| `bucle` | El padre vuelve a invocar el cuerpo en iteraciones distintas | Se observa cuando el mismo hijo aparece repetido secuencialmente. Decláralo como `bucle`; el visor reconoce la repetición por sus intervalos |
+| `recursion` | Un bloque se contiene/llama a sí mismo | Autoarista `factorial -> factorial`; el span hijo tiene el mismo ID que el padre. El layout reserva margen exterior para la lazada |
+| `retorno` | El hijo termina bien y regresa el control | Dirección hijo→padre. El visor busca primero un `retorno` explícito y muestra el viaje de vuelta si existe |
+| `error` | El hijo falla y el control vuelve al padre | Dirección hijo→padre. Un span con `ok: false` o una arista de error hace fallar la vuelta; si el padre captura la excepción, el hijo sigue siendo un error y el padre puede acabar bien |
+| `paralelo` | Dos hijos del mismo padre pueden estar activos a la vez | Se enciende cuando los intervalos se solapan de verdad y la arista está declarada. No convierte por sí solo una ejecución secuencial en paralela |
+
+Los tipos no son adornos: el visor usa el `tipo` como pieza de Lego para elegir qué arista ilumina. Para una llamada normal, si no existe `llamada` intenta un `flujo` genérico; los retornos y errores solo usan su tipo explícito. Por eso una conexión de retorno ausente puede hacer que el árbol se entienda a medias. Declara la ida y, cuando importe, también la vuelta.
+
+### Patrones que debes reconocer al modelar
+
+- **Cadena lineal:** `entrada -> validar -> persistir -> responder`. Cada salida encaja con la entrada siguiente. Es el esqueleto por defecto.
+- **Decisión:** la decisión llama solo a la rama tomada. Si más adelante hay una etapa compartida, modela quién la invoca realmente; no dibujes una flecha «de convergencia» que el runtime no pueda atribuir a un padre.
+- **Bucle:** el padre permanece activo mientras llama repetidamente al cuerpo; una arista `bucle` explica por qué la misma conexión se reutiliza. El número de electrones es el de ejecuciones reales, no el número de aristas.
+- **Recursión:** misma práctica que una llamada, pero la arista es un autoenlace `recursion`; el inspector y el contador muestran el descenso real.
+- **Fork/join:** un lanzador activa A y B con `asyncio.gather` o `rt.en_hilo`; declara `paralelo` hacia cada tarea. Si después existe un combinador, tendrá su propia conexión de llamada. La concurrencia debe verse en las marcas de tiempo, no solo en el dibujo.
+- **Fallo y recuperación:** si el hijo falla y el padre captura, declara hijo→padre `error` y, si hace falta, la llamada posterior al respaldo. El error no desaparece porque el padre termine con éxito.
+- **Frontera externa:** envuelve una llamada HTTP, banco o sensor en un nodo `RED / EXTERNO` o equivalente. Así la espera y el fallo tienen nombre propio sin modelar el interior de un sistema que no controlas.
+
+### Reglas de coherencia
+
+- No puede haber aristas con extremos inexistentes. Cada flujo debe tener origen y destino declarados.
+- No se permiten dos flujos con la misma tupla `(origen, destino, tipo, etiqueta)`; el mismo par sí puede llevar varias aristas si cambian tipo o etiqueta. Un patrón legítimo es ida `llamada` y vuelta `retorno` y vuelta alternativa `error`.
+- El mismo bloque puede ser hijo de varios padres en momentos distintos; no dupliques el bloque para cada llamada. Declara una arista por cada relación padre→hijo que quieras poder encender.
+- Un bucle, retorno, error o paralelo que el código nunca produjo puede estar declarado como posibilidad, pero no aparecerá como suceso. No presentes la posibilidad como evidencia.
+- Etiqueta el **motivo** de la conexión, no repitas el título del destino. El `dato` describe la carga que viaja; `explica` aclara el traspaso; `ms` solo da ritmo visual a vuelos/animaciones (en retorno se limita a 100–420 ms). La duración real del span se mide con sus timestamps.
+
+## 1.5 Semántica de los electrones y relación con el código
+
+Un electrón representa una llamada o retorno observado entre dos bloques declarados; no es un paquete mágico que el navegador arranca por leer el Markdown. En código Python, decora la función hija y llama a esa función desde el padre decorado. El runtime registra `inicio`/`fin`, un `id` de span y el `padre`; el constructor empareja los eventos y el visor calcula los tramos activos del padre excluyendo el tiempo de sus hijos, para que el token viaje mientras el padre trabaja y aterrice cuando empieza el hijo. El flujo de retorno o error se dibuja después de que el hijo termina si la arista correspondiente existe. En vivo ocurre lo mismo con los eventos nuevos que llegan por SSE.
+
+La forma y color identifican al electrón durante la sesión: hasta 17 formas redondeadas únicas y luego reutilización rotada; el color del vuelo es el del nodo destino. Son recursos de lectura visual. No interpretes una forma como un estado de negocio. El estado de ejecución (en espera, en vuelo, completado, error) sí se muestra en el inspector, junto con progreso, origen, destino, span y tiempos.
+
+## 1.6 Layout automático: cómo trabajan juntos jerarquía y repulsión
+
+El algoritmo vive en `asignar_layout` de `magatagraph/modelo.py`. No es una simulación física aleatoria: es un layout determinista por capas con separación garantizada.
+
+1. Si **todos** los bloques tienen posición, se respeta la composición manual. Si falta **uno solo**, se calcula la posición de todos los que no tienen coordenadas alrededor de los fijos.
+2. Se construye el grafo dirigido con los flujos declarados. Las autoaristas no intervienen en el rango de capas. Los ciclos se condensan con Kosaraju iterativo en componentes fuertemente conectados; así un ciclo no bloquea el cálculo y sus nodos no se desplazan indefinidamente.
+3. Cada componente se coloca en la capa más larga alcanzable desde las raíces del DAG condensado: el rango crece por camino máximo desde las fuentes. Las raíces sin entradas quedan en la primera columna; ramas y convergencias avanzan hacia la derecha.
+4. Un barrido de barycentro, tres pasadas hacia delante y hacia atrás, acerca cada tarjeta a la posición media de sus vecinas para reducir cruces. Los empates usan el orden de declaración.
+5. Cada columna se centra respecto de la más alta. Las medidas son tarjeta 170×96, avance horizontal 170+112=282, avance vertical 96+64=160, márgenes base 44 y 56.
+6. La **repulsión** es la separación determinista final: para cada nodo generado, si su rectángulo o su halo de protección (56 horizontal, 48 vertical) toca el de cualquier tarjeta ya colocada, incluida una manual, se desplaza hacia abajo en saltos completos de 160 hasta dejar aire. Así cada nodo generado queda separado de todos los demás con `|dx| >= 226` o `|dy| >= 144`. Las posiciones manuales no se mueven, incluso si el autor las solapó entre sí.
+
+Los IDs mandan en la semántica, no en el layout: el cálculo usa la conectividad, no el texto del nombre. El tamaño final se amplía según el extremo derecho e inferior ocupado y reserva espacio extra para autoenlaces. Un grafo con muchos nodos sigue siendo determinista, pero puede quedar ancho: dividir en subsistemas o mapas temáticos es una decisión de comunicación, no un error del algoritmo.
+
+## 1.7 Lista de comprobación del autor LLM
+
+Antes de escribir, responde estas preguntas. Si falla una, corrige el diseño; no lo tapes con coordenadas.
+
+- ¿El título y el resumen explican el sistema sin mirar el grafo?
+- ¿Cada bloque es una acción o un concepto que un humano reconocería al leer su etiqueta?
+- ¿El ID expresa dominio y acción, y sobrevivirá a renombrar el archivo o la interfaz?
+- ¿El camino feliz está claro de izquierda a derecha y las ramas tienen un motivo visible?
+- ¿Cada flecha tiene un verbo, un dato o un motivo que justifique su etiqueta y su `tipo`?
+- ¿Distingo una llamada actual de un flujo solo conceptual, una repetición de un bucle, un fallo de una salida normal y solapamiento de simple orden?
+- ¿Los campos `recibe`/`devuelve` forman una cadena coherente entre vecinos?
+- ¿Cada nodo con movimiento tiene su instrumentación correspondiente en el código ejecutado?
+- ¿Estoy usando `pos`? Si la respuesta es sí para un proyecto nuevo, justifícalo: la regla es omitirlo.
+- ¿El resultado sigue siendo comprensible con cinco a doce tarjetas? Si no, ¿puedo eliminar detalle o separar el mapa?
+
+**Antipatrones:** inventar coordenadas; duplicar bloques por invocación; convertir cada función en tarjeta; usar una sola bola para todo el programa; poner aristas decorativas sin dirección; etiquetar `paralelo` sin concurrencia; llamar `error` a una rama de negocio; esconder un fallo porque el padre lo capturó; adornar con métricas que no salieron de la traza; o presentar el mapa como análisis estático cuando solo refleja instrumentación.
+
 ## 2. Crear un proyecto y verlo funcionar
 
 Desde la raíz de este repositorio:
@@ -64,7 +206,6 @@ El formato es deliberadamente corto:
 - devuelve: borrador
 - fuente: app.py
 - color: #6d28d9
-- pos: 80,200
 
 ## facturas.validar · Validar factura
 - rol: NÚCLEO
@@ -74,7 +215,6 @@ El formato es deliberadamente corto:
 - devuelve: factura válida
 - fuente: app.py
 - color: #1d4ed8
-- pos: 420,200
 
 # Flujos
 
@@ -90,7 +230,8 @@ El formato es deliberadamente corto:
 - Encabezado: `## id · Etiqueta` (también se acepta `|`). El ID admite letras, números, `_`, `.` y `-`.
 - Campos principales: `rol`, `etiqueta`, `explica` (idea en lenguaje sencillo), `hace` (descripción operativa), `recibe`, `devuelve`, `fuente`, `color`, `pos`/`x`/`y`.
 - `color` es `#RRGGBB`; el valor por defecto es `#0f766e`.
-- `pos: x,y` coloca el bloque. Si falta algún bloque por colocar, se calcula un layout por capas; si todos tienen posición, se respeta.
+- **No escribas coordenadas para proyectos nuevos.** Declara `## id · Etiqueta` y las relaciones en `# Flujos`; MagataGraph calcula el layout por capas, orienta las aristas y separa las tarjetas automáticamente. Los ciclos se agrupan en componentes, las ramas se reparten en filas y la repulsión evita invasiones entre columnas. El orden de declaración es el desempate determinista.
+- `pos: x,y` es opcional y sirve solo para conservar una composición manual. Si **algún** bloque carece de posición, se recolocan los nodos sin coordenadas alrededor de los que sí la tienen.
 - Cualquier otra clave se conserva y aparece en el inspector como **Notas del manifiesto**. Úsala para metadatos propios.
 - Un mismo ID puede usarse en varias ejecuciones; representa el mismo concepto del sistema.
 
@@ -199,6 +340,7 @@ El visor empareja por `id` y usa los intervalos reales para situar los vuelos; `
 | Capacidad | Cómo se activa | Qué obtienes |
 |---|---|---|
 | Mapa semántico | Bloques y flujos en `sistema.md` | Título, resumen, rol, explicación, contrato de entrada/salida, fuente, color, notas, layout y conexiones navegables |
+| Grafo sin coordenadas | Declarar bloques y flujos, omitiendo `pos` | Capas causales, menos cruces y separación automática sin solapes; el autor solo expresa qué se conecta con qué |
 | Grabación reproducible | `construir --demo archivo.jsonl` | HTML único con reproducción temporal, pausa, reinicio, arrastre y velocidad |
 | Actividad en vivo | `servir` + `python app.py` | Nuevos spans por SSE; el visor cambia a modo EN VIVO sin recargar |
 | Electrones con identidad | Cualquier span hijo con un flujo padre→hijo declarado | ID de sesión `E-001`, `E-002`…, forma única, color del nodo destino, ruta, progreso, tiempos y estado |
@@ -273,7 +415,7 @@ python -m laboratorio.senal.construir
 | `laboratorio/senal/datos.py` | Única fuente de verdad: `construir_datos()` devuelve `orden`, `grafos`, nodos, aristas, electrones, variables, textos, valores y utilidades como `payload()` y `param_node()`; los tres mapas se ensamblan con `main_graph()`, `pid_graph()` y `start_graph()` |
 | `laboratorio/senal/construir.py` | Inyecta datos JSON, CSS y JS en un único HTML y lo guarda en `dist/index.html` |
 | `laboratorio/senal/activos/instrumento.html` | Estructura, cabecera con marca LAB · 0.6 y paneles |
-| `laboratorio/senal/activos/instrumento.css` | Tema oscuro azul-petróleo, tipografía y estados |
+| `laboratorio/senal/activos/instrumento.css` + `tema-ide.css` | Estructura adaptable y tema grafito/azul inspirado en JetBrains (se concatenan al construir) |
 | `laboratorio/senal/activos/instrumento.js` | Escena SVG, 17 formas de electrón, reproducción, variables que nacen con su señal, inspector, capas, zoom y enlaces entre grafos |
 
 **Si lo amplías:** edita primero `datos.py` (o añade un grafo y regístralo en `construir_datos()`), reconstruye y añade pruebas en `pruebas/test_laboratorio.py`. Valores, ecuaciones y textos deben ser coherentes entre nodo, electrón, variable e inspector. El laboratorio no guarda el estado en red ni ejecuta código del usuario; es una visualización didáctica preparada, no un simulador numérico general.
@@ -299,7 +441,7 @@ Los errores esperados de manifiesto o grabación se imprimen como `Error: ...` y
 | `magatagraph/constructor.py` | Lectura de trazas, asociación por ID, HTML único y creación de proyectos |
 | `magatagraph/servidor.py` | HTTP local, estado y flujo SSE |
 | `magatagraph/activos/visor.js` | Grafo SVG, reproducción, electrones, inspector, navegación y SSE |
-| `magatagraph/activos/estilos.css` | Sistema visual y estados animados |
+| `magatagraph/activos/estilos.css` + `tema-ide.css` | Estructura base y tema grafito/azul inspirado en JetBrains (se concatenan al construir) |
 | `magatagraph/activos/plantilla.html` | Estructura semántica y logo embebido |
 | `magatagraph/plantillas/` | `sistema.md` y `app.py` mínimos que copia `iniciar` |
 | `laboratorio/senal/` | Laboratorio de señal y control: datos, empaquetador, activos y HTML generado |
@@ -318,6 +460,6 @@ Los errores esperados de manifiesto o grabación se imprimen como `Error: ...` y
 python -m unittest discover -s pruebas -v
 ```
 
-Son 17 pruebas: manifiesto, errores, runtime con anidamiento, excepciones, async, generadores e hilos, SSE, crawler real, construcción, andamiaje y coherencia del laboratorio. Las auditorías de navegador están en `_qa/`: `cdp_smoke.mjs`, `cdp_electrones.mjs`, `cdp_live.mjs`, `cdp_crawler.mjs`, `cdp_control.mjs`, `cdp_control_live.mjs` y `cdp_pid.mjs`; usan Chrome/Node en Windows y generan las capturas de `previews/`. Si tocas el visor, ejecuta las que correspondan además de las pruebas unitarias.
+Son 19 pruebas: manifiesto, errores, layout automático sin colisiones, runtime con anidamiento, excepciones, async, generadores e hilos, SSE, crawler real, construcción, andamiaje y coherencia del laboratorio. Las auditorías de navegador están en `_qa/`: `cdp_smoke.mjs`, `cdp_electrones.mjs`, `cdp_live.mjs`, `cdp_crawler.mjs`, `cdp_control.mjs`, `cdp_control_live.mjs`, `cdp_pid.mjs` y `cdp_responsive.mjs`; usan Chrome/Node en Windows y generan las capturas de `previews/`. La auditoría responsiva comprueba escritorio, tableta, móvil y alturas reducidas en ambos visores. Si tocas el visor, ejecuta las que correspondan además de las pruebas unitarias.
 
-Las capturas de referencia están en `previews/`; el diseño se validó a 1440×900. Los límites conocidos: no hay autenticación ni acceso remoto, no es un APM de producción, no sustituye a OpenTelemetry, no analiza código estáticamente y un proyecto creado con `iniciar` no se actualiza solo cuando evoluciona este repositorio.
+Las capturas de referencia están en `previews/`; el diseño se validó originalmente a 1440×900 y la adaptación a 1920×1080, 1536×768, 1366×768, 1230×614, 1024×768, 768×1024 y 390×844. Los límites conocidos: no hay autenticación ni acceso remoto, no es un APM de producción, no sustituye a OpenTelemetry, no analiza código estáticamente y un proyecto creado con `iniciar` no se actualiza solo cuando evoluciona este repositorio.

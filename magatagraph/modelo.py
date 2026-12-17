@@ -225,52 +225,161 @@ def validar(grafo: Grafo) -> None:
             raise ErrorMapa(f"«ms» debe ser positivo en el flujo «{flujo.id}»")
 
 
-def asignar_layout(grafo: Grafo) -> None:
-    """Coloca automáticamente los bloques sin «pos» en capas izquierda→derecha.
+ANCHO_NODO = 170
+ALTO_NODO = 96
+SEPARACION_COLUMNAS = 112
+SEPARACION_FILAS = 64
+MARGEN_X = 44
+MARGEN_Y = 56
 
-    Si el grafo tiene ciclos, los nodos que no se pueden ordenar se colocan en
-    una columna final. Para mapas grandes conviene fijar «- pos: x,y» a mano.
+
+def _rectangulos_se_tocan(x: float, y: float, otro_x: float, otro_y: float,
+                         holgura_x: int = 56, holgura_y: int = 48) -> bool:
+    """True si dos tarjetas (o sus halos) se pisan. Tocar el borde también cuenta."""
+    return (abs(x - otro_x) < ANCHO_NODO + holgura_x
+            and abs(y - otro_y) < ALTO_NODO + holgura_y)
+
+
+def _componentes_fuertemente_conectados(ids: list[str], salientes: dict[str, list[str]],
+                                        entrantes: dict[str, list[str]]) -> list[list[str]]:
+    """Kosaraju iterativo: los ciclos se condensan sin recursión ni bucles infinitos."""
+    visitados: set[str] = set()
+    orden: list[str] = []
+    for inicio in ids:
+        if inicio in visitados:
+            continue
+        pila: list[tuple[str, bool]] = [(inicio, False)]
+        while pila:
+            actual, saliendo = pila.pop()
+            if saliendo:
+                orden.append(actual)
+                continue
+            if actual in visitados:
+                continue
+            visitados.add(actual)
+            pila.append((actual, True))
+            for vecino in reversed(salientes[actual]):
+                if vecino not in visitados:
+                    pila.append((vecino, False))
+    componentes: list[list[str]] = []
+    visitados.clear()
+    for inicio in reversed(orden):
+        if inicio in visitados:
+            continue
+        miembros: list[str] = []
+        pila = [inicio]
+        visitados.add(inicio)
+        while pila:
+            actual = pila.pop()
+            miembros.append(actual)
+            for vecino in reversed(entrantes[actual]):
+                if vecino not in visitados:
+                    visitados.add(vecino)
+                    pila.append(vecino)
+        componentes.append(miembros)
+    return componentes
+
+
+def asignar_layout(grafo: Grafo) -> None:
+    """Distribuye las tarjetas automáticamente; nunca exige coordenadas al autor.
+
+    Es un layout por capas con separación garantizada:
+
+    * colapsa los ciclos (SCC) para que ``a -> b -> a`` no cuelgue el cálculo;
+    * ordena raíces, ramas y convergencias de izquierda a derecha;
+    * barre vecinos varias veces para reducir cruces de cables;
+    * reparte las columnas y aparta por «repulsión» vertical toda tarjeta que
+      pudiera tocar a otra, incluidas las que tengan una posición manual fija.
+
+    El resultado cumple ``|dx| >= 170 + 56`` o ``|dy| >= 96 + 48`` para cada
+    pareja de bloques. Las posiciones explícitas se respetan como obstáculos.
     """
     if all(b.x is not None and b.y is not None for b in grafo.bloques):
         return
 
     ids = [b.id for b in grafo.bloques]
-    salientes = {i: [] for i in ids}
-    entrantes = {i: 0 for i in ids}
-    for f in grafo.flujos:
-        if f.hasta not in salientes[f.desde]:
-            salientes[f.desde].append(f.hasta)
-            entrantes[f.hasta] += 1
+    indice = {id_: i for i, id_ in enumerate(ids)}
+    salientes: dict[str, list[str]] = {i: [] for i in ids}
+    entrantes: dict[str, list[str]] = {i: [] for i in ids}
+    for flujo in grafo.flujos:
+        if flujo.desde == flujo.hasta or flujo.hasta in salientes[flujo.desde]:
+            continue
+        salientes[flujo.desde].append(flujo.hasta)
+        entrantes[flujo.hasta].append(flujo.desde)
 
-    capa = {i: 0 for i in ids}
-    cola = [i for i in ids if entrantes[i] == 0]
-    ordenados: list[str] = []
+    componentes = _componentes_fuertemente_conectados(ids, salientes, entrantes)
+    comp_de = {nodo: c for c, miembros in enumerate(componentes) for nodo in miembros}
+    aristas_comp: set[tuple[int, int]] = set()
+    for origen in ids:
+        for destino in salientes[origen]:
+            if comp_de[origen] != comp_de[destino]:
+                aristas_comp.add((comp_de[origen], comp_de[destino]))
+    siguientes: dict[int, list[int]] = {c: [] for c in range(len(componentes))}
+    grado_entrada = {c: 0 for c in siguientes}
+    for origen, destino in aristas_comp:
+        siguientes[origen].append(destino)
+        grado_entrada[destino] += 1
+
+    # Condensación es un DAG: la capa más lejana desde una raíz decide la columna.
+    rango = {c: 0 for c in siguientes}
+    cola = sorted((c for c, grado in grado_entrada.items() if grado == 0),
+                  key=lambda c: min(indice[n] for n in componentes[c]))
     while cola:
         actual = cola.pop(0)
-        ordenados.append(actual)
-        for destino in salientes[actual]:
-            capa[destino] = max(capa[destino], capa[actual] + 1)
-            entrantes[destino] -= 1
-            if entrantes[destino] == 0:
+        for destino in sorted(siguientes[actual], key=lambda c: min(indice[n] for n in componentes[c])):
+            rango[destino] = max(rango[destino], rango[actual] + 1)
+            grado_entrada[destino] -= 1
+            if grado_entrada[destino] == 0:
                 cola.append(destino)
 
-    if len(ordenados) != len(ids):
-        max_capa = max(capa.values(), default=0)
-        for i in ids:
-            if i not in ordenados:
-                capa[i] = max_capa + 1
+    capas: dict[int, list[str]] = {}
+    for id_ in ids:
+        capas.setdefault(rango[comp_de[id_]], []).append(id_)
+    orden = {c: list(miembros) for c, miembros in capas.items()}
+    numeros = sorted(orden)
 
-    por_capa: dict[int, list[str]] = {}
-    for i in ids:
-        por_capa.setdefault(capa[i], []).append(i)
+    # Barrido de barycenter: acerca cada tarjeta a sus vecinas para cruzar menos cables.
+    def posiciones(capa: int) -> dict[str, int]:
+        return {nodo: i for i, nodo in enumerate(orden[capa])}
 
-    for c, miembros in sorted(por_capa.items()):
+    for _ in range(3):
+        for c in numeros[1:]:
+            previas = posiciones(c - 1)
+            actuales = posiciones(c)
+            orden[c].sort(key=lambda n: (
+                sum(previas.get(p, len(previas)) for p in entrantes[n]) / len(entrantes[n])
+                if any(p in previas for p in entrantes[n]) else actuales[n], actuales[n]))
+        for c in reversed(numeros[:-1]):
+            siguientes_pos = posiciones(c + 1)
+            actuales = posiciones(c)
+            orden[c].sort(key=lambda n: (
+                sum(siguientes_pos.get(s, 0) for s in salientes[n] if s in siguientes_pos)
+                / len([s for s in salientes[n] if s in siguientes_pos])
+                if any(s in siguientes_pos for s in salientes[n]) else actuales[n], actuales[n]))
+
+    paso_x, paso_y = ANCHO_NODO + SEPARACION_COLUMNAS, ALTO_NODO + SEPARACION_FILAS
+    mayor_columna = max((len(miembros) for miembros in orden.values()), default=1)
+    alto_maximo = (mayor_columna - 1) * paso_y
+    # Cada capa se centra respecto de la más alta; luego la repulsión resuelve obstáculos fijos.
+    propuestas: list[tuple[Bloque, float, float]] = []
+    for c in numeros:
+        miembros = orden[c]
+        alto_capa = (len(miembros) - 1) * paso_y
         for fila, id_ in enumerate(miembros):
             bloque = grafo.bloque(id_)
             assert bloque is not None
             if bloque.x is None or bloque.y is None:
-                bloque.x = 28 + c * 262
-                bloque.y = 56 + fila * 146
+                propuestas.append((bloque,
+                                   MARGEN_X + c * paso_x,
+                                   MARGEN_Y + (alto_maximo - alto_capa) / 2 + fila * paso_y))
+
+    colocados = [b for b in grafo.bloques if b.x is not None and b.y is not None]
+    for bloque, x, y in propuestas:
+        # Repulsión determinista: baja una fila completa hasta dejar aire con todas las tarjetas.
+        while any(_rectangulos_se_tocan(x, y, otro.x, otro.y) for otro in colocados):
+            y += paso_y
+        bloque.x, bloque.y = x, y
+        colocados.append(bloque)
 
 
 def cargar_manifiesto(ruta: str | Path) -> Grafo:

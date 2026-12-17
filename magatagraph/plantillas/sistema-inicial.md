@@ -11,7 +11,6 @@
 - devuelve: tarea
 - fuente: app.py
 - color: #0f766e
-- pos: 80,220
 
 ## nucleo.procesar · Procesar
 - rol: NÚCLEO
@@ -21,7 +20,6 @@
 - devuelve: resultado
 - fuente: app.py
 - color: #1d4ed8
-- pos: 460,220
 
 ## salida.entregar · Entregar
 - rol: SALIDA
@@ -31,7 +29,6 @@
 - devuelve: respuesta
 - fuente: app.py
 - color: #15803d
-- pos: 840,220
 
 # Flujos
 
@@ -44,4 +41,3 @@
 - explica: El núcleo terminó su trabajo.
 - dato: resultado
 - ms: 320
-

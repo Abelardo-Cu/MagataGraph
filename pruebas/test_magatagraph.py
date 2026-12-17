@@ -17,7 +17,9 @@ if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
 from magatagraph.constructor import construir, crear_proyecto, leer_grabacion
-from magatagraph.modelo import ErrorMapa, cargar_manifiesto, dimensiones
+from magatagraph.modelo import (
+    ALTO_NODO, ANCHO_NODO, ErrorMapa, cargar_manifiesto, dimensiones, parsear,
+)
 from magatagraph.runtime import MagataGraph
 from magatagraph.servidor import crear_servidor
 
@@ -337,6 +339,57 @@ class ServidorSSE(unittest.TestCase):
                 servidor.server_close()
                 hilo.join(timeout=2)
                 self.assertFalse(hilo.is_alive())
+
+
+class LayoutAutomatico(unittest.TestCase):
+    @staticmethod
+    def _mapa(bloques: list[str], enlaces: list[str]) -> str:
+        return ("# Prueba de acomodo\n\n# Bloques\n\n"
+                + "\n\n".join(f"## {b} · {b}" for b in bloques)
+                + "\n\n# Flujos\n\n" + "\n\n".join(f"## {e} · dato" for e in enlaces) + "\n")
+
+    def _sin_contacto(self, grafo):
+        bloques = grafo.bloques
+        for i, a in enumerate(bloques):
+            for b in bloques[i + 1:]:
+                # Mismos márgenes que usa la repulsión: aire real entre tarjetas de 170×96.
+                separados = (abs(a.x - b.x) >= ANCHO_NODO + 56
+                             or abs(a.y - b.y) >= ALTO_NODO + 48)
+                self.assertTrue(separados, f"{a.id} toca o se superpone a {b.id}: "
+                                f"({a.x},{a.y}) vs ({b.x},{b.y})")
+
+    def test_ramas_ciclos_y_fanout_sin_coordenadas(self):
+        bloques = [*(f"f{i}" for i in range(32)), "a", "b", "c", "d", "suelto1", "suelto2"]
+        enlaces = ["a -> b", "b -> c", "c -> a", "a -> c", "d -> a", "d -> b", "c -> c"]
+        enlaces += [f"d -> f{i}" for i in range(32)]
+        enlaces += [f"f{i} -> a" for i in range(0, 32, 3)]
+        grafo = parsear(self._mapa(bloques, enlaces))
+        self.assertTrue(all(b.x is not None and b.y is not None for b in grafo.bloques))
+        self.assertTrue(all(b.x >= 44 and b.y >= 56 for b in grafo.bloques))
+        self._sin_contacto(grafo)
+        # La capa más ancha se reparte en vertical, nunca apilada sobre el mismo punto.
+        hijos = sorted((grafo.bloque(f"f{i}") for i in range(32)), key=lambda b: b.y)
+        self.assertEqual(len({(b.x, b.y) for b in hijos}), 32)
+        self.assertTrue(all(y2.y - y1.y >= ALTO_NODO + 48 for y1, y2 in zip(hijos, hijos[1:])))
+        self.assertEqual(grafo.como_dict(), parsear(self._mapa(bloques, enlaces)).como_dict())
+
+    def test_agregar_nodos_no_invade_tarjetas_fijas(self):
+        def editar(texto: str) -> str:
+            texto = texto.replace("## fija1 · fija1", "## fija1 · fija1\n- pos: 44,56")
+            return texto.replace("## fija2 · fija2", "## fija2 · fija2\n- pos: 326,56")
+
+        texto = editar(self._mapa(["a", "b", "fija1", "fija2"], ["a -> b"]))
+        grafo = parsear(texto)
+        self.assertEqual((grafo.bloque("fija1").x, grafo.bloque("fija1").y), (44, 56))
+        self.assertEqual((grafo.bloque("fija2").x, grafo.bloque("fija2").y), (326, 56))
+        self.assertNotEqual((grafo.bloque("a").x, grafo.bloque("a").y), (44, 56))
+        self._sin_contacto(grafo)
+        # Añadir y conectar un bloque recalcula el mapa completo sin exigir pos.
+        nuevo = parsear(editar(self._mapa(["a", "b", "fija1", "fija2", "nuevo"], ["a -> b", "b -> nuevo"])))
+        self._sin_contacto(nuevo)
+        self.assertIsNotNone(nuevo.bloque("nuevo").x)
+        ancho, alto = dimensiones(nuevo)
+        self.assertTrue(all(b.x + ANCHO_NODO <= ancho and b.y + ALTO_NODO <= alto for b in nuevo.bloques))
 
 
 if __name__ == "__main__":

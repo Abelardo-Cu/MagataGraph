@@ -37,15 +37,15 @@ THETA_NEXT = 0.047
 VBAT = 12.4
 BETA = -0.012
 
-CYAN = "#4ed8ff"
-VIOLET = "#b69cff"
-PINK = "#ff8fb8"
-LIME = "#c9f56b"
-AMBER = "#ffc65c"
-CORAL = "#ff9a76"
-TEAL = "#5eead4"
+CYAN = "#6aabf8"
+VIOLET = "#b49bea"
+PINK = "#e78bb0"
+LIME = "#8acb8f"
+AMBER = "#d6ad72"
+CORAL = "#e49a7f"
+TEAL = "#73c7c0"
 BLUE = "#8fa9ff"
-RED = "#ff7185"
+RED = "#e06c75"
 
 
 def num(value: float, decimals: int = 3) -> str:
@@ -222,8 +222,8 @@ def param_node(id_, symbol, value, color, x, y, w, h, simple, technical, detail,
 def main_nodes():
     return [
         node(
-            id="imu", kind="sensor", tag="SENSOR · IMU", title="IMU", glyph="◉",
-            formula="a(t), ω(t)", color=CYAN, x=16, y=212, w=112, h=118,
+            id="imu", kind="sensor", tag="SENSOR", title="IMU", glyph="◉",
+            formula="a(t), ω(t)", color=CYAN, x=24, y=282, w=112, h=118,
             simple="Los sentidos del robot: mide hacia dónde se inclina y cómo está girando.",
             equation="m(t) = [aₓ(t), aᵧ(t), a_z(t), ωₓ(t)]ᵀ",
             technical="Es un MPU-6050 de seis ejes. El acelerómetro mide la gravedad repartida entre sus ejes y el giróscopo mide velocidad angular. Cada lectura es una muestra cruda, todavía sin convertir a ángulo.",
@@ -235,7 +235,7 @@ def main_nodes():
         ),
         node(
             id="leer", kind="variable", tag="ASIGNA · NUEVO", title="θₖ", simple="Convierte las muestras del sensor en un ángulo comprensible y guarda el resultado en la variable θₖ.",
-            formula="θₖ ← fusionar_imu(a, ω, θₖ₋₁)", color=VIOLET, x=160, y=200, w=160, h=130,
+            formula="θₖ ← fusionar_imu(a, ω, θₖ₋₁)", color=VIOLET, x=208, y=276, w=160, h=130,
             technical="Primero predice el ángulo integrando el giro y después lo corrige con el ángulo que sugiere el acelerómetro. El 98 % viene del giro y el 2 % del acelerómetro; es un filtro complementario didáctico.",
             equation="θ_giro = θₖ₋₁ + ωₓΔt\nθ_acc = atan2(aᵧ, a_z)\nθₖ = 0.98·θ_giro + 0.02·θ_acc",
             inputs=["mₖ: aᵧ, a_z, ωₓ", "θₖ₋₁: estado"], outputs=["θₖ = +0.052 rad"], assigns=["theta"],
@@ -245,14 +245,14 @@ def main_nodes():
             ],
         ),
         param_node(
-            "theta_ref", "θ_ref", "0.000 rad", AMBER, 352, 66, 132, 58,
+            "theta_ref", "θ_ref", "0.000 rad", AMBER, 501, 102, 132, 58,
             "Es el punto de equilibrio que pedimos: el robot completamente vertical.",
             "Referencia del lazo. El error siempre se mide respecto a este valor. Si se desea una ligera inclinación para avanzar, se cambia aquí, no dentro del PID.",
             [{"title": "Dónde vive", "text": "Constante de configuración. En este ejemplo θ_ref = 0 rad; un valor distinto ordenaría mantener un ángulo distinto."}],
             equation="θ_ref = 0.000 rad = 0.000°",
         ),
         node(
-            id="error", kind="variable", tag="RESTA · ASIGNA", title="eₖ", color=PINK, x=354, y=200, w=154, h=130,
+            id="error", kind="variable", tag="RESTA · ASIGNA", title="eₖ", color=PINK, x=490, y=276, w=154, h=130,
             formula="eₖ ← θₖ − θ_ref",
             simple="Compara el ángulo real con el deseado. El resultado, el error eₖ, dice cuánto y hacia dónde corregir.",
             equation="eₖ = θₖ − θ_ref = 0.052 − 0.000 = +0.052 rad",
@@ -264,26 +264,26 @@ def main_nodes():
             ],
         ),
         param_node(
-            "Kp", "Kₚ", "420 %/rad", AMBER, 530, 54, 82, 58,
+            "Kp", "Kₚ", "420 %/rad", AMBER, 646, 72, 86, 58,
             "Define cuánto reaccionar al error actual, sin esperar ni recordar nada.",
             "Ganancia proporcional: multiplica el error presente. Con 0.052 rad de inclinación aporta 420·0.052 = 21.840 % de orden motriz. Un valor muy alto suele producir oscilación.",
             [{"title": "Unidades", "text": "La salida está en % de orden y la entrada en rad, por eso Kₚ se mide en %/rad. No es un número adimensional."}],
         ),
         param_node(
-            "Ki", "Kᵢ", "900 %/(rad·s)", AMBER, 616, 40, 94, 58,
+            "Ki", "Kᵢ", "900 %/(rad·s)", AMBER, 756, 54, 98, 58,
             "Da peso al error que se acumula con el tiempo. Sirve para vencer pequeñas inclinaciones persistentes.",
             "Ganancia integral. Cada muestra aporta Kᵢ·eₖ·Δt; en este ciclo 900·0.052·0.010 = 0.468 % que se suman al acumulado anterior.",
             [{"title": "Por qué tiene memoria", "text": "El integrador es la única parte del PID que recuerda ciclos pasados. Por eso puede empujar aunque el error actual sea diminuto y por eso necesita un límite."}],
             equation="Ki = 900 %/(rad·s); ΔIₖ = Kᵢ·eₖ·Δt = +0.468 %",
         ),
         param_node(
-            "Kd", "K_d", "14 %·s/rad", AMBER, 716, 54, 86, 58,
+            "Kd", "K_d", "14 %·s/rad", AMBER, 888, 78, 90, 58,
             "Anticipa: reacciona a qué tan rápido cambia el error, no solo a su tamaño.",
             "Ganancia derivativa. Se multiplica por la pendiente del error Δeₖ/Δt. En este ciclo esa pendiente vale 0.6 rad/s, así que aporta 14·0.6 = 8.400 %.",
             [{"title": "Ruido", "text": "La derivada amplifica cambios rápidos. En hardware real suele filtrarse; aquí se usa como ejemplo algebraico limpio."}],
         ),
         node(
-            id="pid", kind="controller", tag="CONTROLADOR PID", title="PID", glyph="Σ", color=LIME, x=548, y=192, w=164, h=144,
+            id="pid", kind="controller", tag="CONTROLADOR PID", title="PID", glyph="Σ", color=LIME, x=730, y=270, w=164, h=144,
             formula="u_raw ← P + I + D",
             simple="Es el cerebro que decide cuánto empujar: reacciona al error actual, acumula el pasado y anticipa el cambio.",
             equation="u_raw,k = Kₚeₖ + Kᵢ Σⱼ₌₀ᵏ eⱼΔt + K_d (eₖ − eₖ₋₁)/Δt",
@@ -297,7 +297,7 @@ def main_nodes():
             ],
         ),
         node(
-            id="limite", kind="variable", tag="SATURA · ASIGNA", title="u_sat", color=AMBER, x=744, y=204, w=116, h=126,
+            id="limite", kind="variable", tag="SATURA · ASIGNA", title="u_sat", color=AMBER, x=832, y=462, w=128, h=126,
             formula="u_sat ← clip(u_raw, ±100 %)",
             simple="Pone un techo y un piso a la orden para no pedirle al motor algo que no puede entregar.",
             equation="u_sat,k = clip(u_raw,k, −100 %, +100 %) = +42.708 %",
@@ -309,7 +309,7 @@ def main_nodes():
             ],
         ),
         node(
-            id="driver", kind="actuator", tag="ACTUADOR", title="Puente H", color=CORAL, x=876, y=204, w=112, h=126,
+            id="driver", kind="actuator", tag="ACTUADOR", title="Puente H", color=CORAL, x=592, y=462, w=124, h=126,
             formula="τₖ ← Kₜ·u_sat",
             simple="Traduce la orden en porcentaje a una acción física: corriente en el motor y par en las ruedas.",
             equation="τₖ = Kₜ·u_sat,k = 0.00048 N·m/% · 42.708 % = +0.02050 N·m",
@@ -321,7 +321,7 @@ def main_nodes():
             ],
         ),
         node(
-            id="planta", kind="plant", tag="PLANTA · MECÁNICA", title="Robot balancín", color=TEAL, x=804, y=410, w=178, h=92,
+            id="planta", kind="plant", tag="PLANTA · MECÁNICA", title="Robot balancín", color=TEAL, x=286, y=479, w=178, h=92,
             formula="θ(t+Δt) → IMU",
             simple="Es el robot de verdad: con el par aplicado a las ruedas, el cuerpo se mueve y su inclinación cambia. El IMU vuelve a medir ese efecto.",
             equation="θₖ₊₁ ← θₖ + ωₖ₊₁·Δt   (modelo didáctico)",
@@ -337,17 +337,17 @@ def main_nodes():
 
 def main_edges():
     return [
-        edge("imu", "leer", CYAN, 0.65, P_RAW_IMU),
-        edge("leer", "error", CYAN, 0.70, P_THETA),
-        edge("theta_ref", "error", AMBER, 0.55, P_THETA_REF),
-        edge("error", "pid", PINK, 0.75, P_E),
-        edge("Kp", "pid", AMBER, 0.80, P_KP),
-        edge("Ki", "pid", AMBER, 1.00, P_KI),
-        edge("Kd", "pid", AMBER, 1.20, P_KD, via=[[759, 112], [759, 158], [690, 158]], to_port=[690, 192]),
-        edge("pid", "limite", LIME, 0.90, P_U_RAW),
+        edge("imu", "leer", CYAN, 0.65, P_RAW_IMU, from_port=[136, 341], to_port=[208, 341]),
+        edge("leer", "error", CYAN, 0.70, P_THETA, from_port=[368, 341], to_port=[490, 341]),
+        edge("theta_ref", "error", AMBER, 0.55, P_THETA_REF, from_port=[567, 160], to_port=[567, 276]),
+        edge("error", "pid", PINK, 0.75, P_E, from_port=[644, 341], to_port=[730, 341]),
+        edge("Kp", "pid", AMBER, 0.80, P_KP, from_port=[689, 130], via=[[689, 176], [744, 176]], to_port=[744, 270]),
+        edge("Ki", "pid", AMBER, 1.00, P_KI, from_port=[805, 112], to_port=[805, 270]),
+        edge("Kd", "pid", AMBER, 1.20, P_KD, from_port=[933, 136], via=[[933, 208], [870, 208]], to_port=[870, 270]),
+        edge("pid", "limite", LIME, 0.90, P_U_RAW, from_port=[842, 414], via=[[842, 436], [896, 436]], to_port=[896, 462]),
         edge("limite", "driver", AMBER, 0.75, P_U_SAT),
         edge("driver", "planta", CORAL, 0.90, P_TAU),
-        edge("planta", "imu", TEAL, 1.25, P_THETA_NEXT, via=[[893, 536], [72, 536]], from_port=[893, 502], to_port=[72, 330], feedback=True),
+        edge("planta", "imu", TEAL, 1.25, P_THETA_NEXT, via=[[430, 616], [76, 616]], from_port=[430, 571], to_port=[76, 400], feedback=True),
     ]
 
 
@@ -458,7 +458,7 @@ def main_graph():
     return {
         "id": "lazo", "index": "01", "tab": "Lazo completo", "title": "Lazo de balanceo",
         "summary": "Cómo viaja una inclinación desde el sensor hasta el motor y regresa convertida en movimiento.",
-        "note": "Instantánea didáctica · k = 184 · Δt = 10 ms", "width": 1000, "height": 560,
+        "note": "Instantánea didáctica · k = 184 · Δt = 10 ms", "width": 1000, "height": 640,
         "nodes": main_nodes(), "edges": main_edges(), "variables": main_variables(),
         "default_select": {"type": "electron", "id": "E-008"}, "focus_time": 2.48,
         "rail_title": "Variables del ciclo", "rail_hint": "Se encienden cuando el dato llega a su nodo.",
@@ -472,56 +472,56 @@ def main_graph():
 def pid_nodes():
     return [
         node(
-            id="ek", kind="variable", tag="ENTRADA · k = 184", title="eₖ", color=PINK, x=18, y=94, w=136, h=92,
+            id="ek", kind="variable", tag="ENTRADA · k = 184", title="eₖ", color=PINK, x=20, y=74, w=136, h=92,
             formula="eₖ = +0.052 rad", simple="El error angular que llega desde el comparador. Aquí se usa tres veces: para el término P, para el integrador y para medir cómo cambia.",
             equation="eₖ = θₖ − θ_ref = +0.052 rad", technical="Variable de entrada ya calculada en el grafo del lazo. Se reutiliza sin copiarse: cada consumidor recibe su propio electrón con una copia del mismo valor.",
             inputs=["desde el bloque Error"], outputs=["eₖ = +0.052 rad"], assigns=[],
             inside=[{"title": "Qué representa", "text": "Inclinación positiva sostenida: el robot se está yendo hacia adelante y el control debe producir una orden positiva."}],
         ),
         node(
-            id="Iprev", kind="state", tag="ESTADO · MEMORIA", title="Iₖ₋₁", color=BLUE, x=18, y=238, w=136, h=92,
+            id="Iprev", kind="state", tag="ESTADO · MEMORIA", title="Iₖ₋₁", color=BLUE, x=20, y=270, w=136, h=92,
             formula="+12.000 %", simple="Lo que el integrador aprendió en todos los ciclos anteriores. Es la memoria del PID.",
             equation="Iₖ₋₁ = sumatoria escalada de errores pasados = +12.000 %", technical="Estado persistente entre interrupciones. Al iniciar el lazo se reinicia a cero; después de 183 ciclos anteriores en este ejemplo vale +12.000 %. No sale de medir el sensor en este instante.",
             inputs=["ciclo k−1"], outputs=["Iₖ₋₁ = +12.000 %"], assigns=[],
             inside=[{"title": "Por qué se guarda", "text": "La integral es un acumulador: su valor actual depende de su valor anterior y del área nueva de error. Sin memoria no sería una integral."}],
         ),
         node(
-            id="eprev", kind="state", tag="ESTADO · k − 1", title="eₖ₋₁", color=BLUE, x=18, y=424, w=136, h=96,
+            id="eprev", kind="state", tag="ESTADO · k − 1", title="eₖ₋₁", color=BLUE, x=20, y=460, w=136, h=96,
             formula="+0.046 rad", simple="El error del ciclo anterior. Sirve para saber si el error está aumentando o disminuyendo.",
             equation="eₖ₋₁ = +0.046 rad", technical="Último error almacenado. Restándolo al actual se obtiene la variación Δeₖ en un intervalo Δt. Después de este ciclo se sobrescribe con eₖ.",
             inputs=["ciclo k−1"], outputs=["eₖ₋₁ = +0.046 rad"], assigns=[],
             inside=[{"title": "Nivel de implementación", "text": "Un registro float de 32 bits actualizado al final de cada interrupción: e_prev ← e_k."}],
         ),
         param_node(
-            "Kp", "Kₚ", "420 %/rad", AMBER, 242, 20, 110, 46,
+            "Kp", "Kₚ", "420 %/rad", AMBER, 267, 2, 110, 56,
             "El valor de Y en «error multiplicado por Y»: la ganancia proporcional.",
             "Parámetro visible del lazo, no una constante escondida. Convierte radianes de error en porcentaje de orden inmediata: Pₖ = 420·0.052 = +21.840 %.",
             [{"title": "Origen del valor", "text": "Se elige al sintonizar. Aquí está fijado para la demostración; cambiarlo modifica el grafo y los electrones del término P."}],
             equation="Kₚ = 420 %/rad",
         ),
         param_node(
-            "Ki", "Kᵢ", "900 %/(rad·s)", AMBER, 430, 162, 112, 46,
+            "Ki", "Kᵢ", "900 %/(rad·s)", AMBER, 468, 126, 112, 56,
             "Cuánto pesa el área de error que se acumula en cada intervalo de tiempo.",
             "Cada ciclo suma Kᵢ·eₖ·Δt al integrador. Con estos datos: 900·0.052·0.010 = +0.468 %. El nuevo acumulado sería 12.000 + 0.468 = 12.468 %, dentro del límite ±35 %.",
             [{"title": "No confundir con Iₖ", "text": "Kᵢ es una ganancia fija (constante). Iₖ es el resultado variable de aplicar esa ganancia al error acumulado."}],
             equation="Kᵢ = 900 %/(rad·s)",
         ),
         param_node(
-            "Kd", "K_d", "14 %·s/rad", AMBER, 674, 348, 96, 46,
+            "Kd", "K_d", "14 %·s/rad", AMBER, 702, 364, 96, 56,
             "El multiplicador que convierte la velocidad de cambio del error en un aporte de control.",
             "La derivada del error da 0.6 rad/s. Al multiplicarla por K_d = 14 %·s/rad se obtienen +8.400 % de orden. Este parámetro pesa la anticipación.",
             [{"title": "Leer sus unidades", "text": "(%·s/rad) por (rad/s) deja %. La derivada aporta velocidad; la ganancia la vuelve un porcentaje compatible con P e I."}],
             equation="K_d = 14 %·s/rad",
         ),
         param_node(
-            "dt", "Δt", "0.010 s", AMBER, 584, 348, 78, 46,
+            "dt", "Δt", "0.010 s", AMBER, 609, 364, 82, 56,
             "El reloj del control: diez milisegundos entre muestra y muestra.",
             "Aparece en la integral multiplicando para sumar área (e·Δt) y en la derivada dividiendo para obtener pendiente (Δe/Δt). Es el mismo parámetro físico en ambos lugares.",
             [{"title": "Por qué se duplica en el dibujo", "text": "Es un solo parámetro Δt, pero salen dos electrones porque dos operaciones distintas lo consumen. Cada cable muestra el dato que necesita su destino."}],
             equation="Δt = 0.010 s",
         ),
         node(
-            id="Pk", kind="assign", tag="MULTIPLICA · ASIGNA", title="Pₖ", color=CYAN, x=214, y=92, w=164, h=96,
+            id="Pk", kind="assign", tag="MULTIPLICA · ASIGNA", title="Pₖ", color=CYAN, x=240, y=84, w=164, h=96,
             formula="Pₖ ← Kₚ · eₖ", simple="Proporcional significa «en la misma proporción»: si el error es grande, este empujón es grande; si el error desaparece, también desaparece.",
             equation="Pₖ = Kₚ·eₖ = 420 %/rad · 0.052 rad = +21.840 %", technical="Producto de la ganancia proporcional por el error actual. Reacciona de inmediato, sin memoria. Es el único término que sería suficiente para un muelle imaginario, pero no elimina por sí solo un error sostenido.",
             inputs=["Kₚ = 420 %/rad", "eₖ = +0.052 rad"], outputs=["Pₖ = +21.840 %"], assigns=["P"],
@@ -531,7 +531,7 @@ def pid_nodes():
             ],
         ),
         node(
-            id="Ik", kind="assign", tag="INTEGRA · ASIGNA", title="Iₖ", color=VIOLET, x=388, y=218, w=240, h=110,
+            id="Ik", kind="assign", tag="INTEGRA · ASIGNA", title="Iₖ", color=VIOLET, x=422, y=222, w=240, h=110,
             formula="Iₖ ← sat(Iₖ₋₁ + Kᵢ·eₖ·Δt, ±35 %)", simple="Integral significa «acumular área». Suma el error de este instante al de todos los anteriores para corregir desviaciones que duran.",
             equation="Iₖ = sat(12.000 % + 900 %/(rad·s)·0.052 rad·0.010 s, ±35 %)\n   = sat(12.000 % + 0.468 %) = +12.468 %", technical="Parte del estado Iₖ₋₁, añade el área rectangular Kᵢ·eₖ·Δt de este intervalo y pasa el total por saturación a ±I_max. La saturación es anti-windup: evita que el acumulador crezca sin control cuando el motor no puede seguir la orden. Mientras el error sea positivo, este término sigue creciendo.",
             inputs=["Iₖ₋₁ = +12.000 %", "Kᵢ = 900 %/(rad·s)", "eₖ = +0.052 rad", "Δt = 0.010 s"], outputs=["Iₖ = +12.468 %"], assigns=["I"],
@@ -542,7 +542,7 @@ def pid_nodes():
             ],
         ),
         node(
-            id="dek", kind="assign", tag="RESTA · ASIGNA", title="Δeₖ", color=AMBER, x=200, y=424, w=156, h=96,
+            id="dek", kind="assign", tag="RESTA · ASIGNA", title="Δeₖ", color=AMBER, x=212, y=460, w=156, h=96,
             formula="Δeₖ ← eₖ − eₖ₋₁", simple="Mide cuánto cambió el error desde la muestra anterior: la diferencia entre el error de ahora y el de antes.",
             equation="Δeₖ = eₖ − eₖ₋₁ = 0.052 − 0.046 = +0.006 rad", technical="Primera diferencia finita del error. El signo positivo indica que el error aumentó durante el último Δt. Es el numerador de la pendiente que usará el término derivativo.",
             inputs=["eₖ = +0.052 rad", "eₖ₋₁ = +0.046 rad"], outputs=["Δeₖ = +0.006 rad"], assigns=["de"],
@@ -552,7 +552,7 @@ def pid_nodes():
             ],
         ),
         node(
-            id="Dk", kind="assign", tag="DERIVA Y GANA · ASIGNA", title="Dₖ", color=CORAL, x=584, y=424, w=190, h=96,
+            id="Dk", kind="assign", tag="DERIVA Y GANA · ASIGNA", title="Dₖ", color=CORAL, x=604, y=460, w=190, h=96,
             formula="Dₖ ← K_d · Δeₖ / Δt", simple="Mira la pendiente del error: cuánto cambia por segundo. Si el error crece rápido, anticipa una corrección más fuerte para frenarlo.",
             equation="Δeₖ/Δt = 0.006 rad / 0.010 s = +0.6 rad/s\nDₖ = 14 %·s/rad · 0.6 rad/s = +8.400 %", technical="Divide la variación del error por el tiempo transcurrido para estimar su velocidad de cambio y la multiplica por K_d. El resultado es un aporte en % que se suma a los otros dos. La derivada no predice el futuro; mide la tendencia reciente y la usa como freno o anticipación.",
             inputs=["K_d = 14 %·s/rad", "Δeₖ = +0.006 rad", "Δt = 0.010 s"], outputs=["Dₖ = +8.400 %"], assigns=["D"],
@@ -562,7 +562,7 @@ def pid_nodes():
             ],
         ),
         node(
-            id="sum", kind="assign", tag="SUMA · ASIGNA", title="u_raw", glyph="Σ", color=LIME, x=804, y=218, w=158, h=108,
+            id="sum", kind="assign", tag="SUMA · ASIGNA", title="u_raw", glyph="Σ", color=LIME, x=810, y=222, w=158, h=110,
             formula="u_raw ← Pₖ + Iₖ + Dₖ", simple="Reúne los tres consejos: el empujón inmediato de P, la memoria de I y la anticipación de D. El resultado es la orden de control en crudo.",
             equation="u_raw = Pₖ + Iₖ + Dₖ = 21.840 + 12.468 + 8.400 = +42.708 %", technical="Suma algebraica de los tres términos en porcentaje. Es la salida del PID antes de aplicar la saturación del actuador que aparece en el grafo del lazo. No se recorta aquí; la orden queda lista para pasar a límites físicos.",
             inputs=["Pₖ = +21.840 %", "Iₖ = +12.468 %", "Dₖ = +8.400 %"], outputs=["u_raw = +42.708 %"], assigns=["u_raw"],
@@ -577,20 +577,20 @@ def pid_nodes():
 
 def pid_edges():
     return [
-        edge("ek", "Pk", PINK, 0.55, P_E, from_port=[154, 132], to_port=[214, 138]),
-        edge("Kp", "Pk", AMBER, 0.35, P_KP, from_port=[297, 66], to_port=[297, 92]),
-        edge("ek", "Ik", PINK, 0.70, P_E, via=[[176, 132], [176, 266]], to_port=[388, 266]),
-        edge("Iprev", "Ik", BLUE, 0.55, P_IPREV, from_port=[154, 284], to_port=[388, 284]),
-        edge("Ki", "Ik", AMBER, 0.45, P_KI, from_port=[486, 208], to_port=[486, 218]),
-        edge("dt", "Ik", AMBER, 0.35, P_DT, from_port=[625, 348], to_port=[625, 328]),
-        edge("ek", "dek", PINK, 0.65, P_E, via=[[176, 132], [176, 472]], to_port=[200, 472]),
-        edge("eprev", "dek", BLUE, 0.45, P_EPREV, from_port=[154, 472], to_port=[200, 472]),
-        edge("dek", "Dk", AMBER, 0.50, P_DE, from_port=[356, 472], to_port=[584, 472]),
-        edge("dt", "Dk", AMBER, 0.45, P_DT, from_port=[625, 394], to_port=[625, 424]),
-        edge("Kd", "Dk", AMBER, 0.45, P_KD, from_port=[722, 394], to_port=[722, 424]),
-        edge("Pk", "sum", CYAN, 0.85, P_P, via=[[760, 140], [760, 250]], to_port=[804, 250]),
-        edge("Ik", "sum", VIOLET, 1.05, P_I, from_port=[628, 276], to_port=[804, 276]),
-        edge("Dk", "sum", CORAL, 0.90, P_D, via=[[880, 472], [880, 326]], to_port=[880, 326]),
+        edge("ek", "Pk", PINK, 0.55, P_E, from_port=[156, 120], to_port=[240, 132]),
+        edge("Kp", "Pk", AMBER, 0.35, P_KP, from_port=[322, 58], to_port=[322, 84]),
+        edge("ek", "Ik", PINK, 0.70, P_E, from_port=[88, 166], via=[[88, 250]], to_port=[422, 250]),
+        edge("Iprev", "Ik", BLUE, 0.55, P_IPREV, from_port=[156, 316], to_port=[422, 316]),
+        edge("Ki", "Ik", AMBER, 0.45, P_KI, from_port=[524, 182], to_port=[524, 222]),
+        edge("dt", "Ik", AMBER, 0.35, P_DT, from_port=[625, 364], to_port=[625, 332]),
+        edge("ek", "dek", PINK, 0.65, P_E, from_port=[118, 166], via=[[188, 166], [188, 508]], to_port=[212, 508]),
+        edge("eprev", "dek", BLUE, 0.45, P_EPREV, from_port=[156, 508], to_port=[212, 508]),
+        edge("dek", "Dk", AMBER, 0.50, P_DE, from_port=[368, 508], to_port=[604, 508]),
+        edge("dt", "Dk", AMBER, 0.45, P_DT, from_port=[650, 420], to_port=[650, 460]),
+        edge("Kd", "Dk", AMBER, 0.45, P_KD, from_port=[750, 420], to_port=[750, 460]),
+        edge("Pk", "sum", CYAN, 0.85, P_P, from_port=[404, 132], via=[[752, 132], [752, 204], [890, 204]], to_port=[890, 222]),
+        edge("Ik", "sum", VIOLET, 1.05, P_I, from_port=[662, 277], to_port=[810, 277]),
+        edge("Dk", "sum", CORAL, 0.90, P_D, from_port=[794, 508], via=[[898, 508], [898, 332]], to_port=[898, 332]),
     ]
 
 
@@ -624,7 +624,7 @@ def pid_graph():
     return {
         "id": "pid", "index": "02", "tab": "PID por dentro", "title": "Un PID, tres ideas",
         "summary": "Dentro del controlador: el error se multiplica, se acumula y se deriva. Cada letra es una operación y una variable.",
-        "note": "k = 184 · muestra didáctica · valores en % de orden", "width": 1000, "height": 560,
+        "note": "k = 184 · muestra didáctica · valores en % de orden", "width": 1000, "height": 640,
         "nodes": pid_nodes(), "edges": pid_edges(), "variables": pid_variables(),
         "default_select": {"type": "electron", "id": "E-004"}, "focus_time": 0.34,
         "rail_title": "Símbolos en juego", "rail_hint": "Variables moradas = estado; azul = constantes del modelo.",
@@ -638,14 +638,14 @@ def pid_graph():
 def start_nodes():
     return [
         node(
-            id="inicio", kind="terminal", tag="INICIO", title="Arranque", color=CYAN, x=24, y=92, w=110, h=56,
+            id="inicio", kind="terminal", tag="INICIO", title="Arranque", color=CYAN, x=20, y=108, w=112, h=58,
             formula="t = 0", simple="Aquí comienza la secuencia: el robot está energizado pero todavía no ha habilitado los motores.",
             equation="estado ← INICIO", technical="Disparador de la rutina de puesta en marcha. Antes de controlar necesita medir condiciones y calibrar sensores; el lazo PID permanece deshabilitado.",
             inputs=["encendido / reset"], outputs=["orden INICIAR"], assigns=[],
             inside=[{"title": "Nivel de supervisor", "text": "Este grafo no calcula el PID: decide si existen condiciones seguras para que el lazo pueda ejecutarse."}],
         ),
         node(
-            id="leer_estado", kind="sensor", tag="ADQUIERE · ASIGNA 2", title="Leer batería e IMU", color=CYAN, x=158, y=64, w=190, h=112,
+            id="leer_estado", kind="sensor", tag="ADQUIERE · ASIGNA 2", title="Leer batería e IMU", color=CYAN, x=220, y=72, w=204, h=136,
             formula="V_bat ← k_adc·n_adc\nθ₀ ← atan2(aᵧ, a_z)",
             simple="Toma dos fotografías antes de moverse: cuánta energía queda y cuánto se inclina el robot.",
             equation="V_bat = k_adc·n_adc = +12.40 V\nθ₀ = atan2(aᵧ, a_z) = +0.052 rad",
@@ -657,7 +657,7 @@ def start_nodes():
             ],
         ),
         node(
-            id="guard_v", kind="decision", tag="¿SE CUMPLE?", title="¿Batería suficiente?", formula="V_bat ≥ 10.8 V", color=AMBER, x=388, y=56, w=184, h=128,
+            id="guard_v", kind="decision", tag="¿SE CUMPLE?", title="¿Batería suficiente?", formula="V_bat ≥ 10.8 V", color=AMBER, x=504, y=76, w=184, h=128,
             simple="Pregunta si la batería tiene energía suficiente para empezar. Si no, los motores no deben recibir orden alguna.",
             equation="V_bat = +12.40 V ≥ V_min = 10.8 V → verdadero",
             technical="Guarda de energía. El umbral V_min = 10.8 V protege frente a caídas de tensión que harían impredecible el puente H. En esta muestra la condición es verdadera y el flujo sigue hacia la siguiente comprobación; la rama «No» es una alternativa no ejecutada en la traza.",
@@ -665,7 +665,7 @@ def start_nodes():
             inside=[{"title": "Qué significa «no»", "text": "No es un error del programa: es una condición de seguridad. La rama de falla lleva al terminal de batería baja y deja los motores apagados."}],
         ),
         node(
-            id="guard_t", kind="decision", tag="¿SE CUMPLE?", title="¿Cerca de vertical?", formula="|θ₀| ≤ 0.35 rad", color=AMBER, x=614, y=56, w=184, h=128,
+            id="guard_t", kind="decision", tag="¿SE CUMPLE?", title="¿Cerca de vertical?", formula="|θ₀| ≤ 0.35 rad", color=AMBER, x=796, y=76, w=184, h=128,
             simple="Comprueba que el robot no esté demasiado inclinado antes de encender el control. Si está caído o muy ladeado, no es momento de habilitar el PID.",
             equation="|θ₀| = |+0.052 rad| ≤ 0.35 rad → verdadero",
             technical="Guarda de postura inicial. El límite angular es 0.35 rad ≈ 20°. Solo si la inclinación medida está dentro de ese intervalo se permite continuar. En la traza registrada la condición es verdadera. La rama «No» conduce a un paro seguro alternativo.",
@@ -673,7 +673,7 @@ def start_nodes():
             inside=[{"title": "Por qué antes de calibrar", "text": "Primero se descarta una postura claramente insegura. La calibración fina del sesgo del giróscopo se hace inmediatamente después, suponiendo que el robot está quieto y cerca de la vertical."}],
         ),
         node(
-            id="calibrar", kind="assign", tag="CALIBRA · ASIGNA", title="Calibrar IMU", color=VIOLET, x=616, y=240, w=186, h=110,
+            id="calibrar", kind="assign", tag="CALIBRA · ASIGNA", title="Calibrar IMU", color=VIOLET, x=800, y=292, w=186, h=112,
             formula="β ← −media(ω_reposo)",
             simple="Mide el pequeño error fijo del giróscopo cuando el robot está quieto y calcula cuánto restar después.",
             equation="β = −(1/N) Σᵢ₌₀ᴺ⁻¹ ω_reposo,i , N = 120\nβ = −0.012 rad/s",
@@ -685,7 +685,7 @@ def start_nodes():
             ],
         ),
         node(
-            id="habilitar", kind="controller", tag="HABILITA · ASIGNA", title="Habilitar PID", color=LIME, x=622, y=405, w=174, h=104,
+            id="habilitar", kind="controller", tag="HABILITA · ASIGNA", title="Habilitar PID", color=LIME, x=806, y=466, w=174, h=104,
             formula="on ← 1 ; I ← 0", simple="Con batería y postura aprobadas, enciende el lazo y limpia la memoria del integrador para empezar desde cero.",
             equation="habilitado ← verdadero\nIₖ₋₁ ← 0 %", technical="Última acción del supervisor. Pone habilitado = verdadero y reinicia el acumulador integral para que no herede windup de una ejecución anterior. Desde aquí el temporizador puede llamar al PID cada 10 ms. La variable de estado creada es habilitado; el reinicio de I es parte de la puesta a cero.",
             inputs=["guardas aprobadas", "β = −0.012 rad/s"], outputs=["habilitado = verdadero", "Iₖ₋₁ = 0 %"], assigns=["habilitado"],
@@ -695,14 +695,14 @@ def start_nodes():
             ],
         ),
         node(
-            id="falla_bat", kind="terminal", tag="PARO · RAMA NO", title="Batería baja", formula="motores OFF", color=RED, x=162, y=337, w=184, h=68,
+            id="falla_bat", kind="terminal", tag="PARO · RAMA NO", title="Batería baja", formula="motores OFF", color=RED, x=252, y=482, w=184, h=68,
             simple="Si la batería no alcanza, la secuencia se detiene aquí y los motores permanecen apagados.",
             equation="V_bat < 10.8 V ⇒ PWM = 0 %, habilitado = falso", technical="Rama alternativa de la guarda de energía. No se ejecutó en la traza mostrada porque la batería estaba en 12.40 V. En un sistema real correspondería señalizar la falla y exigir recarga antes de reintentar.",
             inputs=["No desde ¿Batería suficiente?"], outputs=["paro seguro"], assigns=[], dormant=True,
             inside=[{"title": "Por qué existe", "text": "Un motor con tensión insuficiente puede quedar a medio conmutar y calentar el puente H. Es mejor negar la orden que intentar controlar sin energía garantizada."}],
         ),
         node(
-            id="falla_tilt", kind="terminal", tag="PARO · RAMA NO", title="Fuera de rango", formula="motores OFF", color=RED, x=392, y=337, w=184, h=68,
+            id="falla_tilt", kind="terminal", tag="PARO · RAMA NO", title="Fuera de rango", formula="motores OFF", color=RED, x=530, y=482, w=184, h=68,
             simple="Si el robot está demasiado inclinado al arrancar, no se habilita el PID: primero hay que colocarlo cerca de la vertical.",
             equation="|θ₀| > 0.35 rad ⇒ PWM = 0 %, habilitado = falso", technical="Rama alternativa de la guarda de postura. No se ejecutó en la traza mostrada porque |θ₀| = 0.052 rad. El PID no debe intentar recuperar un robot tendido desde una postura arbitraria sin una estrategia específica.",
             inputs=["No desde ¿Cerca de vertical?"], outputs=["paro seguro"], assigns=[], dormant=True,
@@ -713,13 +713,13 @@ def start_nodes():
 
 def start_edges():
     return [
-        edge("inicio", "leer_estado", CYAN, 0.62, P_START, from_port=[134, 120], to_port=[158, 120]),
-        edge("leer_estado", "guard_v", CYAN, 0.55, P_BAT, from_port=[348, 120], to_port=[388, 120]),
-        edge("guard_v", "guard_t", LIME, 0.56, P_GUARD_V, from_port=[572, 120], to_port=[614, 120]),
-        edge("guard_t", "calibrar", LIME, 0.62, P_GUARD_T, from_port=[706, 184], to_port=[706, 240]),
-        edge("calibrar", "habilitar", VIOLET, 0.62, P_BETA, from_port=[709, 350], to_port=[709, 405]),
-        edge("guard_v", "falla_bat", RED, 0.55, payload("falla", "V_bat < 10.8 V", "rama no ejecutada", "Alternativa de seguridad que no se tomó en esta muestra.", {"condicion": "V_bat < 10.8 V", "observado_v": VBAT}, "", "No"), from_port=[480, 184], via=[[480, 210], [254, 210]], to_port=[254, 337], executed=False, alternative=True),
-        edge("guard_t", "falla_tilt", RED, 0.55, payload("falla", "|θ₀| > 0.35 rad", "rama no ejecutada", "Alternativa de seguridad que no se tomó en esta muestra.", {"condicion": "abs(theta0) > 0.35 rad", "observado_rad": THETA}, "", "No"), from_port=[664, 156], via=[[664, 228], [484, 228]], to_port=[484, 337], executed=False, alternative=True),
+        edge("inicio", "leer_estado", CYAN, 0.62, P_START, from_port=[132, 140], to_port=[220, 140]),
+        edge("leer_estado", "guard_v", CYAN, 0.55, P_BAT, from_port=[424, 140], to_port=[504, 140]),
+        edge("guard_v", "guard_t", LIME, 0.56, P_GUARD_V, from_port=[688, 140], to_port=[796, 140]),
+        edge("guard_t", "calibrar", LIME, 0.62, P_GUARD_T, from_port=[888, 204], to_port=[888, 292]),
+        edge("calibrar", "habilitar", VIOLET, 0.62, P_BETA, from_port=[893, 404], to_port=[893, 466]),
+        edge("guard_v", "falla_bat", RED, 0.55, payload("falla", "V_bat < 10.8 V", "rama no ejecutada", "Alternativa de seguridad que no se tomó en esta muestra.", {"condicion": "V_bat < 10.8 V", "observado_v": VBAT}, "", "No"), from_port=[596, 204], via=[[596, 248], [300, 248], [300, 482]], to_port=[300, 482], executed=False, alternative=True),
+        edge("guard_t", "falla_tilt", RED, 0.55, payload("falla", "|θ₀| > 0.35 rad", "rama no ejecutada", "Alternativa de seguridad que no se tomó en esta muestra.", {"condicion": "abs(theta0) > 0.35 rad", "observado_rad": THETA}, "", "No"), from_port=[980, 140], via=[[980, 236], [580, 236], [580, 482]], to_port=[580, 482], executed=False, alternative=True),
     ]
 
 
@@ -739,7 +739,7 @@ def start_graph():
     return {
         "id": "arranque", "index": "03", "tab": "Arranque seguro", "title": "Permiso para controlar",
         "summary": "Un diagrama de decisión: primero energía, luego postura, después calibración. Solo al final se habilita el PID.",
-        "note": "Traza registrada · rama feliz · los caminos «No» son alternativas", "width": 860, "height": 540,
+        "note": "Traza registrada · rama feliz · los caminos «No» son alternativas", "width": 1000, "height": 620,
         "nodes": start_nodes(), "edges": start_edges(), "variables": start_variables(),
         "default_select": {"type": "electron", "id": "E-005"}, "focus_time": 2.50,
         "rail_title": "Variables y guardas", "rail_hint": "Las ramas rojas no se recorrieron en esta grabación.",

@@ -66,7 +66,10 @@ def construir(
 
     activos = Path(__file__).resolve().parent / "activos"
     plantilla = (activos / "plantilla.html").read_text(encoding="utf-8")
-    css = (activos / "estilos.css").read_text(encoding="utf-8")
+    css = "\n".join(
+        (activos / nombre).read_text(encoding="utf-8")
+        for nombre in ("estilos.css", "tema-ide.css")
+    )
     js = (activos / "visor.js").read_text(encoding="utf-8")
     datos_json = json.dumps(datos, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 

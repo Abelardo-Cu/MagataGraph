@@ -13,7 +13,10 @@ def construir(salida: Path | None = None) -> Path:
     salida = Path(salida) if salida else AQUI / "dist" / "index.html"
     activos = AQUI / "activos"
     html = (activos / "instrumento.html").read_text(encoding="utf-8")
-    css = (activos / "instrumento.css").read_text(encoding="utf-8")
+    css = "\n".join(
+        (activos / nombre).read_text(encoding="utf-8")
+        for nombre in ("instrumento.css", "tema-ide.css")
+    )
     js = (activos / "instrumento.js").read_text(encoding="utf-8")
     datos = construir_datos()
     # Dentro de un <script> de tipo JSON basta impedir el cierre prematuro de etiqueta.

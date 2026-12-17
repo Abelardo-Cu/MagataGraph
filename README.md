@@ -23,6 +23,7 @@ MagataGraph convierte un sistema en un **mapa animado**. Describes sus bloques y
 ## Lo que puedes hacer
 
 - **Mapear:** describe bloques, conexiones, roles y explicaciones en un `sistema.md` legible.
+- **Olvidarte de coordenadas:** escribe qué va conectado a qué; MagataGraph reparte el grafo por capas, separa ramas y ciclos y evita que las tarjetas se toquen.
 - **Instrumentar:** decora funciones con `@rt.bloque("id")`; también funcionan `with rt.paso("id")`, `async`, generadores e hilos.
 - **Observar en vivo:** los eventos viajan por SSE hasta el visor, sin recargar.
 - **Rebobinar:** reproduce una grabación con pausa, línea de tiempo, zoom y velocidad ajustable.
